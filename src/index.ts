@@ -38,15 +38,30 @@ function formatTimestamp(ms: number): string {
   });
 }
 
-// Helper: Exec shell command
-async function runCommand(args: string[]): Promise<string> {
-  const proc = Bun.spawn(args);
-  const text = await new Response(proc.stdout).text();
-  const err = await new Response(proc.stderr).text();
-  if (err.trim()) {
-    console.error(`Command error: ${args.join(" ")} -> ${err}`);
+// Helper: Exec shell command with a hard wall-clock timeout.
+// A plain `await Response(proc.stdout).text()` blocks until the child closes
+// stdout — which never happens if the child hangs (e.g. Tailscale SSH check-mode
+// waiting on browser auth: it connects, so ssh ConnectTimeout does not fire, then
+// stalls indefinitely). Killing the child on timeout closes stdout and unblocks us.
+async function runCommand(args: string[], timeoutMs = 8000): Promise<string> {
+  const proc = Bun.spawn(args, { stdout: "pipe", stderr: "pipe" });
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    try { proc.kill(); } catch {}
+  }, timeoutMs);
+  try {
+    const text = await new Response(proc.stdout).text();
+    const err = await new Response(proc.stderr).text();
+    if (timedOut) {
+      console.error(`Command timed out after ${timeoutMs}ms: ${args.join(" ")}`);
+    } else if (err.trim()) {
+      console.error(`Command error: ${args.join(" ")} -> ${err}`);
+    }
+    return text;
+  } finally {
+    clearTimeout(timer);
   }
-  return text;
 }
 
 function escapeHtml(str: string): string {
@@ -207,6 +222,11 @@ async function renderAgyPanel(): Promise<string> {
   `;
 }
 
+// Last-good cache for the remote outpost. If a poll returns nothing (outpost
+// down, SSH re-auth pending, timeout), we surface the previous good snapshot
+// labeled "stale" rather than dropping the outpost's containers entirely.
+let lastGoodRemote: { containers: any[]; at: number } = { containers: [], at: 0 };
+
 // Panel 2: Containers
 async function renderContainersPanel(): Promise<string> {
   try {
@@ -216,7 +236,8 @@ async function renderContainersPanel(): Promise<string> {
         return "";
       }),
       runCommand([
-        "ssh", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=3", "root@100.108.148.18",
+        "ssh", "-o", "StrictHostKeyChecking=no", "-o", "BatchMode=yes",
+        "-o", "ConnectTimeout=3", "root@100.108.148.18",
         "docker ps --format '{{json .}}'"
       ]).catch((e) => {
         console.error("Remote docker ps failed:", e);
@@ -232,7 +253,7 @@ async function renderContainersPanel(): Promise<string> {
       }
     }).filter(Boolean) as any[];
 
-    const containersRemote = rawOutputRemote.trim().split("\n").filter(Boolean).map((line) => {
+    const freshRemote = rawOutputRemote.trim().split("\n").filter(Boolean).map((line) => {
       try {
         let cleanLine = line.trim();
         if (cleanLine.startsWith("'") && cleanLine.endsWith("'")) {
@@ -243,6 +264,16 @@ async function renderContainersPanel(): Promise<string> {
         return null;
       }
     }).filter(Boolean) as any[];
+
+    // Fresh poll succeeded → refresh cache. Failed/timed out → fall back to last good.
+    let containersRemote = freshRemote;
+    let remoteStale = false;
+    if (freshRemote.length > 0) {
+      lastGoodRemote = { containers: freshRemote, at: Date.now() };
+    } else if (lastGoodRemote.containers.length > 0) {
+      containersRemote = lastGoodRemote.containers;
+      remoteStale = true;
+    }
 
     const containers = [...containersLocal, ...containersRemote];
 
@@ -285,10 +316,14 @@ async function renderContainersPanel(): Promise<string> {
       })
       .join("");
 
+    const remoteBadge = remoteStale
+      ? `<div class="panel-badge" style="color: #f59e0b; border-color: #f59e0b;" title="Outpost unreachable — showing last-known containers from ${formatTimestamp(lastGoodRemote.at)}">outpost: stale (${formatTimestamp(lastGoodRemote.at)})</div>`
+      : "";
     return `
       <div class="panel-header">
         <div class="panel-title">🐋 Container Health</div>
         <div class="panel-badge">docker ps</div>
+        ${remoteBadge}
       </div>
       <div class="panel-body">
         <table>
