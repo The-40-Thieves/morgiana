@@ -1,0 +1,15 @@
+{
+  "name": "morgiana",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "dev": "bun --watch src/index.ts"
+  },
+  "dependencies": {
+    "hono": "^4.3.7"
+  },
+  "devDependencies": {
+    "bun-types": "^1.1.8"
+  }
+}
