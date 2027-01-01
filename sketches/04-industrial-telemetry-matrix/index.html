@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MORGIANA — Industrial Telemetry Matrix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #090909;
+    --cell: #0F0F0F;
+    --cell-hi: #161616;
+    --grid: #252525;
+    --grid-hi: #3D3D3D;
+    --fg: #F2F2F2;
+    --steel: #8E8E8E;
+    --dim: #666666;
+    --acid: #B8E92D;
+    --acid-dim: rgba(184, 233, 45, 0.12);
+    --amber: #F59E0B;
+    --amber-dim: rgba(245, 158, 11, 0.14);
+    --red: #EF4444;
+    --red-dim: rgba(239, 68, 68, 0.14);
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --sans: "Inter", -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; }
+  html, body { background: var(--bg); color: var(--fg); font-family: var(--mono); font-size: 12px; -webkit-font-smoothing: antialiased; }
+  body.wall { font-size: 13.5px; }
+  button, input { font-family: inherit; color: inherit; }
+
+  /* FULL-BLEED EXPOSED GRID */
+  .topbar {
+    display: grid; grid-template-columns: 230px 1fr auto; border-bottom: 1px solid var(--grid);
+    background: var(--bg); position: sticky; top: 0; z-index: 30;
+  }
+  .tb-brand { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 46px; border-right: 1px solid var(--grid); font-weight: 700; letter-spacing: 0.16em; }
+  .sq { width: 8px; height: 8px; background: var(--acid); }
+  .sq.locked { background: var(--red); }
+  .tb-kpis { display: grid; grid-template-columns: repeat(5, 1fr); }
+  .tb-kpi { padding: 0 14px; height: 46px; display: flex; align-items: center; justify-content: space-between; border-right: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+  .tb-kpi .k { font-size: 9.5px; color: var(--steel); letter-spacing: 0.1em; }
+  .tb-kpi .v { font-size: 13px; font-weight: 600; }
+  .tb-kpi .v.acid { color: var(--acid); }
+  .tb-kpi .v.amber { color: var(--amber); }
+  .tb-btns { display: flex; }
+  .btn {
+    height: 46px; padding: 0 14px; border: 0; border-left: 1px solid var(--grid);
+    background: var(--bg); font-size: 10.5px; font-weight: 600; letter-spacing: 0.09em;
+    text-transform: uppercase; cursor: pointer;
+  }
+  .btn:hover { background: var(--cell-hi); }
+  .btn.sm { height: 26px; padding: 0 10px; border: 1px solid var(--grid-hi); font-size: 10px; }
+  .btn.acid { background: var(--acid); color: #090909; border-color: var(--acid); }
+  .btn.amber { background: var(--amber-dim); color: var(--amber); border-color: var(--amber); }
+  .btn.red { background: var(--red); color: #090909; border-color: var(--red); }
+
+  /* NEEDS YOU STRIP */
+  .alert-strip {
+    display: grid; grid-template-columns: 1.5fr 1fr 0.7fr; border-bottom: 1px solid var(--grid);
+  }
+  .al {
+    padding: 10px 14px; border-right: 1px solid var(--grid); background: var(--cell);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .al:last-child { border-right: 0; }
+  .al.crit { background: linear-gradient(90deg, rgba(239,68,68,0.12), var(--cell) 42%); }
+  .al .tag { font-size: 9.5px; letter-spacing: 0.1em; color: var(--amber); }
+  .al.crit .tag { color: var(--red); }
+  .al.ok .tag { color: var(--acid); }
+  .al .txt { font-family: var(--sans); font-size: 12px; font-weight: 500; margin-top: 2px; }
+  .al .sub { font-size: 10px; color: var(--steel); margin-top: 1px; }
+  .al-acts { display: flex; gap: 4px; flex-shrink: 0; }
+
+  /* 12-COLUMN MATRIX */
+  .matrix { display: grid; grid-template-columns: repeat(12, 1fr); border-bottom: 1px solid var(--grid); }
+  .cell {
+    background: var(--cell); border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid);
+    display: flex; flex-direction: column;
+  }
+  .span-7 { grid-column: span 7; }
+  .span-5 { grid-column: span 5; border-right: 0; }
+  .span-12 { grid-column: span 12; border-right: 0; }
+  .c-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 14px; border-bottom: 1px solid var(--grid); background: #0C0C0C;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.12em; color: var(--steel);
+  }
+  .c-head b { color: var(--fg); }
+
+  .row {
+    display: grid; grid-template-columns: 1.2fr 1.2fr 82px 86px; align-items: center; gap: 10px;
+    padding: 10px 14px; border-bottom: 1px solid var(--grid); cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: var(--cell-hi); }
+  .nm { font-family: var(--sans); font-weight: 600; font-size: 12.5px; }
+  .sb { font-size: 10px; color: var(--steel); margin-top: 1px; }
+  .st { font-size: 10.5px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge {
+    display: inline-flex; justify-content: center; padding: 3px 6px;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; border: 1px solid;
+  }
+  .badge.acid { color: var(--acid); border-color: var(--acid); background: var(--acid-dim); }
+  .badge.amber { color: var(--amber); border-color: var(--amber); background: var(--amber-dim); }
+  .badge.red { color: var(--red); border-color: var(--red); background: var(--red-dim); }
+  .badge.dim { color: var(--dim); border-color: var(--grid-hi); }
+  .val-r { text-align: right; font-size: 11px; color: var(--steel); }
+  .val-r strong { display: block; color: var(--fg); font-weight: 600; }
+
+  /* NODES WITH SPARKLINES */
+  .node-row { padding: 11px 14px; border-bottom: 1px solid var(--grid); display: grid; grid-template-columns: 1.1fr 120px 76px; align-items: center; gap: 10px; }
+  .node-row:last-child { border-bottom: 0; }
+  .node-row.stale { opacity: 0.58; }
+
+  /* COST GRID */
+  .cost-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .cg-cell { padding: 12px 14px; border-right: 1px solid var(--grid); }
+  .cg-cell:last-child { border-right: 0; }
+  .cg-cell .k { font-size: 9.5px; color: var(--steel); letter-spacing: 0.1em; }
+  .cg-cell .v { font-size: 20px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .cg-cell .s { font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+  .tabs { display: flex; }
+  .tab { border: 0; border-left: 1px solid var(--grid); background: transparent; padding: 8px 12px; font-size: 9.5px; letter-spacing: 0.1em; color: var(--steel); cursor: pointer; }
+  .tab.active { background: var(--acid); color: #090909; font-weight: 700; }
+
+  /* DRAWER + CMD */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 40; display: none; }
+  .scrim.open { display: block; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 470px; max-width: 96vw; z-index: 50; background: #0D0D0D; border-left: 1px solid var(--acid); transform: translateX(100%); transition: transform 160ms ease; display: flex; flex-direction: column; }
+  .drawer.open { transform: translateX(0); }
+  .d-head { padding: 12px 14px; border-bottom: 1px solid var(--grid); display: flex; justify-content: space-between; align-items: center; }
+  .d-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  .step { padding: 11px 14px; border-bottom: 1px solid var(--grid); font-size: 11px; line-height: 1.5; }
+  .step .sh { font-size: 9.5px; color: var(--acid); margin-bottom: 3px; letter-spacing: 0.1em; }
+  .d-foot { display: flex; border-top: 1px solid var(--grid); }
+  .d-foot input { flex: 1; background: #090909; border: 0; padding: 11px 14px; font-size: 11.5px; outline: none; }
+  .modal-wrap { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 60; display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; }
+  .modal-wrap.open { display: flex; }
+  .palette { width: 580px; max-width: 94vw; background: #0C0C0C; border: 1px solid var(--acid); }
+  .palette input { width: 100%; background: #090909; border: 0; border-bottom: 1px solid var(--grid); padding: 13px 14px; font-size: 12.5px; outline: none; }
+  .pal-item { display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--grid); font-size: 11px; cursor: pointer; }
+  .pal-item:hover { background: var(--acid-dim); color: var(--acid); }
+  .toast { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); background: var(--acid); color: #090909; padding: 7px 14px; font-size: 10.5px; font-weight: 700; display: none; z-index: 70; letter-spacing: 0.06em; }
+  .toast.show { display: block; }
+  .foot-note { padding: 10px; text-align: center; font-size: 9.5px; color: var(--dim); letter-spacing: 0.12em; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="tb-brand"><span class="sq" id="sq"></span>MORGIANA</div>
+  <div class="tb-kpis">
+    <div class="tb-kpi"><span class="k">AGENTS</span><span class="v acid">2 RUN</span></div>
+    <div class="tb-kpi"><span class="k">NODES</span><span class="v">2/3</span></div>
+    <div class="tb-kpi"><span class="k">3080 VRAM</span><span class="v amber">68%</span></div>
+    <div class="tb-kpi"><span class="k">METERED</span><span class="v">$3.42</span></div>
+    <div class="tb-kpi"><span class="k">CREDITS</span><span class="v">$14.2/$40</span></div>
+  </div>
+  <div class="tb-btns">
+    <button class="btn" id="wall-btn">WALL</button>
+    <button class="btn" onclick="toggleCmd(true)">⌘K</button>
+    <button class="btn" id="lock-btn">LOCK</button>
+  </div>
+</header>
+
+<section class="alert-strip">
+  <div class="al crit" id="al-app">
+    <div>
+      <div class="tag" id="al-tag">[T3 APPROVAL] · POLICY: MEDIUM-JOBS</div>
+      <div class="txt">claude-lothlorien → ops:pr:merge (morgiana#18)</div>
+      <div class="sub" id="al-sub">est. $0.00 · feat/ws-broker · awaiting signed approval</div>
+    </div>
+    <div class="al-acts" id="al-acts">
+      <button class="btn sm acid" onclick="decide('approved')">APPROVE</button>
+      <button class="btn sm" onclick="decide('denied')">DENY</button>
+    </div>
+  </div>
+  <div class="al" id="al-disc">
+    <div>
+      <div class="tag" id="disc-tag">[DISCOVERY] · CAVE:8131</div>
+      <div class="txt">windmill-1.864.1 detected</div>
+      <div class="sub">manifest diff +1 workflow engine</div>
+    </div>
+    <div class="al-acts" id="disc-acts">
+      <button class="btn sm" onclick="adopt('TRACK')">TRK</button>
+      <button class="btn sm acid" onclick="adopt('ADOPT')">ADOPT</button>
+      <button class="btn sm" onclick="adopt('IGN')">IGN</button>
+    </div>
+  </div>
+  <div class="al">
+    <div>
+      <div class="tag">[DISK WARN] · LOTHLORIEN</div>
+      <div class="txt">C: AT 87% CAPACITY</div>
+      <div class="sub">121 GB FREE / 953 GB</div>
+    </div>
+  </div>
+</section>
+
+<section class="matrix">
+  <div class="cell span-7">
+    <div class="c-head"><span><b>[01]</b> AGENTS &amp; AI WORKLOADS</span><span>CLICK → CONSOLE</span></div>
+    <div class="row" onclick="openDrawer('CLAUDE CODE @ LOTHLORIEN','morgiana · feat/ws-broker')">
+      <div><div class="nm">Claude Code</div><div class="sb">LOTHLORIEN · MORGIANA</div></div>
+      <div class="st">go test -race ./internal/ws</div>
+      <span class="badge acid">RUN</span>
+      <div class="val-r"><strong>$0.84</strong>02:18</div>
+    </div>
+    <div class="row" onclick="openDrawer('CODEX CLI @ LOTHLORIEN','obsidian-tc · fix/index-lock')">
+      <div><div class="nm">Codex CLI</div><div class="sb">LOTHLORIEN · OBSIDIAN-TC</div></div>
+      <div class="st">awaiting approval gate</div>
+      <span class="badge amber">WAIT</span>
+      <div class="val-r"><strong>38% WIN</strong>06:41</div>
+    </div>
+    <div class="row" onclick="openDrawer('HERMES @ CAVE','home-infra · main')">
+      <div><div class="nm">Hermes</div><div class="sb">CAVE · HOME-INFRA</div></div>
+      <div class="st">last active 9m ago</div>
+      <span class="badge dim">IDLE</span>
+      <div class="val-r"><strong>$0.00</strong>09M</div>
+    </div>
+    <div class="row" onclick="openDrawer('COMFYUI @ LOTHLORIEN','RTX 3080 · queue 2')">
+      <div><div class="nm">ComfyUI</div><div class="sb">LOTHLORIEN · LOCAL GPU</div></div>
+      <div class="st">queue 2 · rendering frames</div>
+      <span class="badge acid">ACT</span>
+      <div class="val-r"><strong>6.8 GB</strong>VRAM</div>
+    </div>
+    <div class="row" onclick="openDrawer('WINDMILL FLEET @ CAVE','1× Google Spot L4')">
+      <div><div class="nm">Windmill Fleet</div><div class="sb">CAVE → GCP SPOT L4</div></div>
+      <div class="st">embedding batch · running</div>
+      <span class="badge acid">RUN</span>
+      <div class="val-r"><strong>$0.19 CR</strong>14:02</div>
+    </div>
+  </div>
+
+  <div class="cell span-5">
+    <div class="c-head"><span><b>[02]</b> NODES / TELEMETRY</span><span>SSE 10S</span></div>
+    <div class="node-row">
+      <div><div class="nm">lothlorien</div><div class="sb">WIN11 · 3080 68% · C: 87% · 1ms</div></div>
+      <svg width="120" height="24" viewBox="0 0 120 24" fill="none">
+        <polyline points="0,19 16,17 32,12 48,14 64,9 80,10 96,6 120,8" stroke="#B8E92D" stroke-width="1.5"/>
+      </svg>
+      <div class="val-r"><span class="badge acid">OK</span></div>
+    </div>
+    <div class="node-row">
+      <div><div class="nm">cave</div><div class="sb">ARM64 · CPU 14% · /data 76% · 18ms</div></div>
+      <svg width="120" height="24" viewBox="0 0 120 24" fill="none">
+        <polyline points="0,20 16,19 32,18 48,19 64,17 80,18 96,17 120,17" stroke="#F2F2F2" stroke-width="1.5"/>
+      </svg>
+      <div class="val-r"><span class="badge acid">36 CTR</span></div>
+    </div>
+    <div class="node-row stale">
+      <div><div class="nm">macbook-m4</div><div class="sb">MACOS · SLEEPING · 14M AGO</div></div>
+      <svg width="120" height="24" viewBox="0 0 120 24" fill="none">
+        <line x1="0" y1="14" x2="120" y2="14" stroke="#666" stroke-dasharray="3 3"/>
+      </svg>
+      <div class="val-r"><span class="badge amber">STALE</span></div>
+    </div>
+    <div class="c-head" style="border-top:1px solid var(--grid)"><span><b>[03]</b> COST / QUOTAS (TODAY)</span><span>3-BUCKET</span></div>
+    <div class="cost-grid">
+      <div class="cg-cell"><div class="k">METERED</div><div class="v">$3.42</div><div class="s">CARD USD</div></div>
+      <div class="cg-cell"><div class="k">GCP CR</div><div class="v" style="color:var(--acid)">$14.2</div><div class="s">OF $40</div></div>
+      <div class="cg-cell"><div class="k">FREESTY</div><div class="v">18h</div><div class="s">OF 45H</div></div>
+      <div class="cg-cell"><div class="k">CLAUDE</div><div class="v" style="color:var(--amber)">44%</div><div class="s">5H WIN</div></div>
+    </div>
+  </div>
+
+  <div class="cell span-12">
+    <div class="c-head" style="padding:0 0 0 14px">
+      <span><b>[04]</b> PR RADAR &amp; TICKETS</span>
+      <div class="tabs">
+        <button class="tab active" data-f="all">ALL (3)</button>
+        <button class="tab" data-f="ready">READY</button>
+        <button class="tab" data-f="failing">FAILING</button>
+        <button class="tab" data-f="review">REVIEW</button>
+      </div>
+    </div>
+    <div id="pr-list">
+      <div class="row" data-b="ready" onclick="openDrawer('PR #18 · MORGIANA','LIN-142 · feat/ws-broker')">
+        <div><div class="nm">morgiana #18</div><div class="sb">LIN-142 · feat/ws-broker · +340 -42</div></div>
+        <div class="st">CI passed · ready to merge</div>
+        <span class="badge acid">READY</span>
+        <div class="val-r"><button class="btn sm acid" onclick="event.stopPropagation();toast('MERGE QUEUED: PR #18')">MERGE</button></div>
+      </div>
+      <div class="row" data-b="failing" onclick="openDrawer('PR #91 · OBSIDIAN-TC','LIN-138 · vitest failed')">
+        <div><div class="nm">obsidian-tc #91</div><div class="sb">LIN-138 · fix/index-lock</div></div>
+        <div class="st">vitest lock timeout failure</div>
+        <span class="badge red">FAIL</span>
+        <div class="val-r"><button class="btn sm amber" onclick="event.stopPropagation();openDrawer('FIX CI · PR #91','Dispatched vitest failure → Codex CLI')">FIX CI</button></div>
+      </div>
+      <div class="row" data-b="review" onclick="openDrawer('PR #24 · AUDIO-FORGE','LIN-151 · dsp-eq')">
+        <div><div class="nm">audio-forge #24</div><div class="sb">LIN-151 · +182 -64</div></div>
+        <div class="st">awaiting review</div>
+        <span class="badge amber">REV</span>
+        <div class="val-r"><strong>OPEN</strong></div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="foot-note">VARIANT 04 · INDUSTRIAL TELEMETRY MATRIX — ZERO-RADIUS EXPOSED GRID · ACID CHARTREUSE · AEROSPACE DENSITY · PROTOTYPE SKETCH</div>
+
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer">
+  <div class="d-head"><div><div class="nm" id="dr-title">CONSOLE</div><div class="sb" id="dr-sub"></div></div><button class="btn sm" onclick="closeDrawer()">ESC</button></div>
+  <div class="d-body" id="dr-body">
+    <div class="step"><div class="sh">[01] THOUGHT</div>Verifying Ed25519 challenge signature over fresh nonce in WS handshake.</div>
+    <div class="step"><div class="sh">[02] TOOL CALL · 1.4S</div>$ go test -race ./internal/ws → PASS</div>
+    <div class="step"><div class="sh">[03] PROVENANCE</div>$0.84 metered · 42k out · 310k cache_read · sha256:9f2c…</div>
+  </div>
+  <div class="d-foot"><input id="dr-input" placeholder="> FOLLOW-UP PROMPT..." /><button class="btn sm acid" style="height:auto;border:0" onclick="sendPrompt()">SEND</button></div>
+</aside>
+
+<div class="modal-wrap" id="cmd-wrap" onclick="if(event.target===this)toggleCmd(false)">
+  <div class="palette"><input id="cmd-input" placeholder="> COMMAND / FILTER..." oninput="filterCmd(this.value)" /><div id="cmd-list"></div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  document.getElementById('wall-btn').onclick = e => { const w=document.body.classList.toggle('wall'); e.currentTarget.textContent=w?'DESK':'WALL'; toast(w?'WALL DENSITY ON':'DESK DENSITY ON'); };
+  function decide(c){ const a=document.getElementById('al-app'); a.classList.remove('crit'); a.classList.add('ok'); document.getElementById('al-tag').textContent=`[SEALED] ${c.toUpperCase()}`; document.getElementById('al-sub').textContent='sha256:9f2c4e18… · immutable provenance'; document.getElementById('al-acts').innerHTML=`<span class="badge ${c==='approved'?'acid':'red'}">${c.toUpperCase()}</span>`; toast(`APPROVAL ${c.toUpperCase()} SEALED`); }
+  function adopt(m){ document.getElementById('disc-tag').textContent=`[WINDMILL] ${m}`; document.getElementById('disc-acts').innerHTML=`<span class="badge acid">${m}</span>`; toast(`WINDMILL → ${m}`); }
+  let locked=false;
+  document.getElementById('lock-btn').onclick = e=>{ locked=!locked; e.currentTarget.classList.toggle('red',locked); document.getElementById('sq').classList.toggle('locked',locked); toast(locked?'GLOBAL KILL SWITCH ENGAGED':'LOCKDOWN LIFTED'); };
+  document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); t.classList.add('active'); const f=t.dataset.f; document.querySelectorAll('#pr-list .row').forEach(r=>r.style.display=(f==='all'||r.dataset.b===f)?'grid':'none'); });
+  function openDrawer(t,s){ document.getElementById('dr-title').textContent=t; document.getElementById('dr-sub').textContent=s; document.getElementById('drawer').classList.add('open'); document.getElementById('scrim').classList.add('open'); }
+  function closeDrawer(){ document.getElementById('drawer').classList.remove('open'); document.getElementById('scrim').classList.remove('open'); }
+  function sendPrompt(){ const i=document.getElementById('dr-input'); if(!i.value.trim())return; const d=document.createElement('div'); d.className='step'; d.innerHTML=`<div class="sh">[FOLLOW-UP]</div>${i.value.replace(/</g,'&lt;')}`; document.getElementById('dr-body').appendChild(d); i.value=''; }
+  const CMDS = [['CLAUDE CODE @ LOTHLORIEN',()=>openDrawer('CLAUDE CODE','morgiana · feat/ws-broker')],['FIX CI ON PR #91',()=>openDrawer('FIX CI · PR #91','Dispatched to Codex CLI')],['TOGGLE WALL / DESK',()=>document.getElementById('wall-btn').click()],['VERIFY HASH CHAIN',()=>toast('142 ROWS VALID')]];
+  function filterCmd(q){ const l=document.getElementById('cmd-list'); l.innerHTML=''; CMDS.filter(c=>c[0].toLowerCase().includes(q.toLowerCase())).forEach(c=>{ const d=document.createElement('div'); d.className='pal-item'; d.innerHTML=`<span>${c[0]}</span><span>↵</span>`; d.onclick=()=>{toggleCmd(false);c[1]();}; l.appendChild(d); }); }
+  function toggleCmd(o){ document.getElementById('cmd-wrap').classList.toggle('open',o); if(o){filterCmd(''); setTimeout(()=>document.getElementById('cmd-input').focus(),20);} }
+  document.addEventListener('keydown', e=>{ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();toggleCmd(true);} if(e.key==='Escape'){toggleCmd(false);closeDrawer();} });
+  let tt; function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2400); }
+</script>
+</body>
+</html>

@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MORGIANA — Obsidian Craft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* Tokens derived from the40thieves.dev tokens.css + aunysillyme.dev Color Stack v0.2.0
+     Ratio discipline: ~72% paper/canvas · ~20% surface/card · ~6% ink · <=2% gold + single crimson CTA */
+  :root {
+    color-scheme: dark;
+    --paper: #090e14;
+    --surface: #1b222d;
+    --card: #151a21;
+    --panel-fill: linear-gradient(125deg, #1b222d, #151a21 78%);
+    --panel-shadow: inset 0 1px rgba(255, 255, 255, 0.06), 0 8px 32px rgba(1, 5, 9, 0.28);
+    --recess: #0c1118;
+    --line: #2b3442;
+    --control-line: #435166;
+    --ink: #f6f4ee;
+    --muted: #aeb9c9;
+    --quiet: #8d99ab;
+    --accent: #d7bd8a;
+    --accent-rule: color-mix(in oklch, #d7bd8a 26%, transparent);
+    --hatch-ink: color-mix(in oklch, #d7bd8a 14%, transparent);
+    --primary: #c62838;
+    --primary-hover: #b72132;
+    --primary-ink: #f6f4ee;
+    --positive: #76dfb7;
+    --graph-ink: #89c9df;
+    --board-ink: #edab83;
+    --danger: #f05158;
+    --glass-tint: rgba(35, 39, 49, 0.66);
+    --glass-rim: rgba(226, 236, 255, 0.20);
+    --glass-lip: inset 0 1px 1px rgba(255, 255, 255, 0.22), inset 0 -1px 1px rgba(242, 221, 187, 0.10);
+    --dot: rgba(215, 189, 138, 0.085);
+    --sans: "Inter", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --paper: #f7f5ef;
+    --surface: #edece8;
+    --card: #fdfcf9;
+    --panel-fill: linear-gradient(125deg, #fdfcf9 45%, #f4f3ee);
+    --panel-shadow: 0 2px 4px rgba(29, 41, 53, 0.04), 0 10px 28px rgba(29, 41, 53, 0.06);
+    --recess: #f1efe9;
+    --line: #d9d6ce;
+    --control-line: #b7bec9;
+    --ink: #1b2023;
+    --muted: #4d5a6b;
+    --quiet: #5e6875;
+    --accent: #815516;
+    --accent-rule: color-mix(in oklch, #815516 28%, transparent);
+    --hatch-ink: color-mix(in oklch, #815516 12%, transparent);
+    --primary: #b51e33;
+    --primary-hover: #9f1529;
+    --primary-ink: #fdfcf9;
+    --positive: #066247;
+    --graph-ink: #116080;
+    --board-ink: #983f15;
+    --danger: #a72530;
+    --glass-tint: rgba(255, 254, 248, 0.72);
+    --glass-rim: rgba(104, 91, 71, 0.22);
+    --glass-lip: inset 0 1px 2px #fff, inset 0 -1px 2px rgba(153, 128, 103, 0.22);
+    --dot: rgba(27, 32, 35, 0.075);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  body {
+    background-image:
+      radial-gradient(ellipse 68% 42% at 78% -4%, color-mix(in oklch, var(--accent) 8%, transparent), transparent 62%),
+      radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 100% 100%, 22px 22px;
+  }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  button, input { font-family: inherit; color: inherit; }
+
+  /* TOPBAR (56px, editorial calm) */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    height: 58px;
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 1360px; height: 100%; margin: 0 auto; padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 11px;
+    font-family: var(--mono); font-weight: 600; font-size: 13px; letter-spacing: 0.22em;
+    color: var(--ink);
+  }
+  .brand-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--positive);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--positive) 18%, transparent);
+  }
+  .brand-dot.locked {
+    background: var(--danger);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--danger) 22%, transparent);
+  }
+  nav.views { display: flex; align-items: center; gap: 26px; height: 100%; }
+  nav.views button {
+    position: relative; height: 100%; border: 0; background: transparent;
+    font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer;
+    padding: 0 2px; transition: color 160ms;
+  }
+  nav.views button:hover { color: var(--ink); }
+  nav.views button.active { color: var(--accent); }
+  nav.views button.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+    background: var(--accent);
+  }
+
+  .tb-actions { display: flex; align-items: center; gap: 10px; }
+  .glass-btn {
+    width: 34px; height: 34px; border-radius: 999px;
+    display: grid; place-items: center;
+    background: var(--glass-tint); border: 1px solid var(--glass-rim);
+    box-shadow: var(--glass-lip); cursor: pointer;
+    transition: border-color 160ms, transform 120ms;
+  }
+  .glass-btn:hover { border-color: var(--accent); }
+  .pill-btn {
+    height: 32px; padding: 0 13px; border-radius: 999px;
+    background: var(--glass-tint); border: 1px solid var(--glass-rim);
+    box-shadow: var(--glass-lip);
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .pill-btn:hover { border-color: var(--accent); }
+  .pill-btn.locked { border-color: var(--danger); color: var(--danger); }
+
+  /* MAIN WRAPPER */
+  .wrap {
+    max-width: 1360px; margin: 0 auto; padding: 24px 28px 34px;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+
+  /* QUIET KPI STRIP */
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    border-top: 1px solid var(--accent-rule);
+    border-bottom: 1px solid var(--line);
+  }
+  .kpi {
+    padding: 13px 20px 13px 0; margin-right: 20px;
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .kpi:last-child { border-right: 0; margin-right: 0; }
+  .kpi .k {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--quiet);
+  }
+  .kpi .v {
+    font-family: var(--mono); font-size: 19px; font-weight: 500;
+    font-variant-numeric: tabular-nums; color: var(--ink);
+    display: flex; align-items: baseline; gap: 8px;
+  }
+  .kpi .v small { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .kpi .v.gold { color: var(--accent); }
+
+  /* SINGLE CALM ATTENTION BANNER */
+  .attention {
+    background: var(--panel-fill);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--panel-shadow);
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    padding: 14px 20px 14px 26px;
+    position: relative;
+  }
+  .attention::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+    background: repeating-linear-gradient(125deg, var(--accent) 0 2px, transparent 2px 5px);
+    opacity: 0.85;
+  }
+  .attention.sealed::before { background: var(--positive); opacity: 0.9; }
+  .att-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .att-eyebrow {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  .att-title { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .att-title code { font-family: var(--mono); font-size: 12.5px; color: var(--graph-ink); }
+  .att-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .att-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  .secondary-alerts {
+    display: flex; flex-wrap: wrap; gap: 18px; padding: 0 4px;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .sa-item { display: inline-flex; align-items: center; gap: 8px; }
+  .sa-item button {
+    border: 0; background: transparent; color: var(--accent);
+    font-family: var(--mono); font-size: 10.5px; text-decoration: underline;
+    text-underline-offset: 3px; cursor: pointer; padding: 0;
+  }
+  .sa-item button:hover { color: var(--ink); }
+
+  /* BUTTONS (1 primary crimson per viewport!) */
+  .btn-primary {
+    height: 34px; padding: 0 16px; border-radius: 6px;
+    background: var(--primary); border: 1px solid color-mix(in srgb, #fff 14%, var(--primary));
+    color: var(--primary-ink); font-size: 12.5px; font-weight: 500; cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(0,0,0,0.25);
+    transition: background-color 150ms;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-ghost {
+    height: 34px; padding: 0 14px; border-radius: 6px;
+    background: transparent; border: 1px solid var(--control-line);
+    color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer;
+    transition: border-color 150ms, background-color 150ms;
+  }
+  .btn-ghost:hover { border-color: var(--accent); background: color-mix(in srgb, var(--surface) 60%, transparent); }
+  .btn-sm { height: 28px; padding: 0 11px; font-size: 11.5px; }
+
+  /* MAIN 2-COLUMN GRID */
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 18px; }
+
+  .panel {
+    background: var(--panel-fill);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--panel-shadow);
+    overflow: hidden;
+  }
+  .panel-hd {
+    padding: 15px 22px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .panel-title {
+    font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink);
+  }
+  .panel-meta {
+    font-family: var(--mono); font-size: 10.5px; color: var(--quiet); letter-spacing: 0.06em;
+  }
+
+  /* CLEAN RULED ROWS (NO BOX-INSIDE-BOX CLUTTER) */
+  .row-list { display: flex; flex-direction: column; }
+  .row {
+    display: grid; grid-template-columns: 10px 1.25fr 1.25fr 90px 84px;
+    align-items: center; gap: 14px;
+    padding: 13px 22px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: color-mix(in srgb, var(--surface) 58%, transparent); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--quiet); flex-shrink: 0; }
+  .dot.ok { background: var(--positive); }
+  .dot.run { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 18%, transparent); }
+  .dot.info { background: var(--graph-ink); }
+  .dot.warn { background: var(--board-ink); }
+  .dot.err { background: var(--danger); }
+
+  .r-name { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+  .r-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .r-step { font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r-state {
+    font-family: var(--mono); font-size: 11px; font-weight: 500;
+    letter-spacing: 0.04em; color: var(--muted);
+  }
+  .r-state.run { color: var(--accent); }
+  .r-state.ok { color: var(--positive); }
+  .r-state.info { color: var(--graph-ink); }
+  .r-state.warn { color: var(--board-ink); }
+  .r-state.err { color: var(--danger); }
+  .r-metric { text-align: right; font-family: var(--mono); font-size: 11px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+  .r-metric strong { display: block; color: var(--ink); font-size: 12.5px; font-weight: 500; }
+
+  /* NODES & OKLCH THERMAL METERS (color-mix in oklch gold -> crimson) */
+  .node {
+    padding: 15px 22px; border-bottom: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .node:last-child { border-bottom: 0; }
+  .node.stale { opacity: 0.6; }
+  .node-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .node-name { display: inline-flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 500; }
+  .node-spec { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .meter {
+    display: grid; grid-template-columns: 74px 1fr 62px; align-items: center; gap: 12px;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .meter-track {
+    height: 6px; border-radius: 999px; background: var(--recess);
+    border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    overflow: hidden;
+  }
+  .meter-fill { display: block; height: 100%; border-radius: 999px; }
+  /* Exact the40thieves.dev color-mix(in oklch, gold X%, crimson) spectrum */
+  .fill-calm { background: var(--positive); }
+  .fill-mid { background: color-mix(in oklch, #d7bd8a 72%, #c62838); }
+  .fill-warm { background: color-mix(in oklch, #d7bd8a 45%, #c62838); }
+  .fill-hot { background: color-mix(in oklch, #d7bd8a 22%, #c62838); }
+  :root[data-theme='light'] .fill-mid { background: color-mix(in oklch, #815516 72%, #b51e33); }
+  :root[data-theme='light'] .fill-warm { background: color-mix(in oklch, #815516 45%, #b51e33); }
+  :root[data-theme='light'] .fill-hot { background: color-mix(in oklch, #815516 20%, #b51e33); }
+  .meter-val { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* PR FILTER TABS */
+  .tabs { display: flex; gap: 14px; }
+  .tab {
+    border: 0; background: transparent; padding: 2px 0;
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em;
+    color: var(--quiet); cursor: pointer; border-bottom: 1.5px solid transparent;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .pr-row {
+    display: grid; grid-template-columns: 76px 1.5fr 78px 86px;
+    align-items: center; gap: 14px;
+    padding: 13px 22px; border-bottom: 1px solid var(--line); cursor: pointer;
+    transition: background-color 140ms;
+  }
+  .pr-row:last-child { border-bottom: 0; }
+  .pr-row:hover { background: color-mix(in srgb, var(--surface) 58%, transparent); }
+  .ticket { font-family: var(--mono); font-size: 11px; color: var(--graph-ink); }
+
+  /* COST & QUOTAS */
+  .cost-body { padding: 16px 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .cost-head { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .cost-num .k { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; color: var(--quiet); text-transform: uppercase; }
+  .cost-num .v { font-family: var(--mono); font-size: 20px; font-weight: 500; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .cost-num .s { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+
+  /* COLOR MIX SPECTRUM FOOTER (from Design Library study!) */
+  .foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding-top: 10px; border-top: 1px solid var(--line);
+    font-family: var(--mono); font-size: 10px; color: var(--quiet); letter-spacing: 0.06em;
+  }
+  .ramp { display: flex; align-items: center; gap: 7px; }
+  .ramp i { display: block; width: 14px; height: 6px; border-radius: 1px; }
+
+  /* DRAWER */
+  .scrim { position: fixed; inset: 0; background: rgba(5, 8, 12, 0.56); z-index: 40; display: none; }
+  .scrim.open { display: block; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 480px; max-width: 96vw; z-index: 50;
+    background: var(--card); border-left: 1px solid var(--accent-rule);
+    box-shadow: -16px 0 48px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column;
+    transform: translateX(100%); transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .drawer.open { transform: translateX(0); }
+  .d-head { padding: 16px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .d-body { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .trace {
+    padding: 12px 14px; border-radius: 8px; background: var(--recess);
+    border: 1px solid var(--line); font-family: var(--mono); font-size: 11.5px; line-height: 1.55;
+  }
+  .trace .th { display: flex; justify-content: space-between; font-size: 9.5px; letter-spacing: 0.1em; color: var(--accent); margin-bottom: 5px; text-transform: uppercase; }
+  .diff-add { color: var(--positive); }
+  .diff-del { color: var(--danger); }
+  .d-foot { padding: 14px 22px; border-top: 1px solid var(--line); display: flex; gap: 8px; }
+  .d-foot input {
+    flex: 1; height: 34px; padding: 0 12px; border-radius: 6px;
+    background: var(--recess); border: 1px solid var(--control-line);
+    font-family: var(--mono); font-size: 12px; outline: none;
+  }
+  .d-foot input:focus { border-color: var(--accent); }
+
+  /* CMD PALETTE */
+  .modal-wrap { position: fixed; inset: 0; background: rgba(5, 8, 12, 0.62); z-index: 60; display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; }
+  .modal-wrap.open { display: flex; }
+  .palette {
+    width: 600px; max-width: 94vw; border-radius: 12px; overflow: hidden;
+    background: var(--card); border: 1px solid var(--accent-rule);
+    box-shadow: 0 28px 64px rgba(0,0,0,0.6);
+  }
+  .palette input {
+    width: 100%; border: 0; border-bottom: 1px solid var(--line);
+    background: var(--recess); padding: 14px 18px; font-family: var(--mono); font-size: 13px; outline: none;
+  }
+  .pal-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 11px 18px; font-family: var(--mono); font-size: 12px; cursor: pointer;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  }
+  .pal-item:hover { background: var(--surface); color: var(--accent); }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 70;
+    background: var(--surface); border: 1px solid var(--accent-rule); color: var(--ink);
+    padding: 9px 16px; border-radius: 999px; font-family: var(--mono); font-size: 11px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4); display: none;
+  }
+  .toast.show { display: block; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-dot" id="bdot"></span>
+      <span>MORGIANA</span>
+    </div>
+    <nav class="views">
+      <button class="active">Overview</button>
+      <button onclick="toast('View: Agents & AI Workloads')">Agents</button>
+      <button onclick="toast('View: Jobs & Processes')">Jobs</button>
+      <button onclick="toast('View: Projects, Tickets & PRs')">PRs</button>
+      <button onclick="toast('View: Spend & Machines')">Spend</button>
+    </nav>
+    <div class="tb-actions">
+      <button class="pill-btn" id="lock-btn">Lockdown</button>
+      <button class="glass-btn" title="Search (⌘K)" onclick="toggleCmd(true)" aria-label="Search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+      </button>
+      <button class="glass-btn" id="theme-btn" title="Toggle Light / Dark" aria-label="Toggle theme">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpi-strip">
+    <div class="kpi"><span class="k">Agents Running</span><span class="v gold">2 <small>of 3 live</small></span></div>
+    <div class="kpi"><span class="k">Nodes Online</span><span class="v">2 / 3 <small>tailnet + lan</small></span></div>
+    <div class="kpi"><span class="k">RTX 3080 VRAM</span><span class="v">6.8 <small>/ 10 GB</small></span></div>
+    <div class="kpi"><span class="k">Today Metered</span><span class="v">$3.42 <small>card usd</small></span></div>
+    <div class="kpi"><span class="k">GCP Credit Used</span><span class="v">$14.20 <small>/ $40 mo</small></span></div>
+  </section>
+
+  <!-- Single calm attention banner — ONE primary crimson CTA per viewport -->
+  <section class="attention" id="att-banner">
+    <div class="att-main">
+      <div class="att-eyebrow"><span id="att-tag">Approval Required · Tier 3</span><span style="color:var(--quiet)">·</span><span style="color:var(--muted)">policy: medium-jobs-need-phone-approval</span></div>
+      <div class="att-title"><strong>claude-lothlorien</strong> requested <code>ops:pr:merge</code> on <strong>The-40-Thieves/morgiana#18</strong></div>
+      <div class="att-sub" id="att-sub">branch feat/ws-broker · est. $0.00 · awaiting signed human decision</div>
+    </div>
+    <div class="att-right" id="att-acts">
+      <button class="btn-ghost" onclick="decide('denied')">Deny</button>
+      <button class="btn-primary" onclick="decide('approved')">Approve Merge</button>
+    </div>
+  </section>
+
+  <div class="secondary-alerts">
+    <span class="sa-item" id="disc-item"><span class="dot info"></span> Discovered <strong>windmill-1.864.1</strong> on cave:8131 — <button onclick="adopt('tracked')">Track</button> · <button onclick="adopt('adopted')">Enable controls</button> · <button onclick="adopt('ignored')">Ignore</button></span>
+    <span class="sa-item"><span class="dot warn"></span> lothlorien C: at <strong>87%</strong> (121 GB free)</span>
+    <span class="sa-item"><span class="dot"></span> macbook-m4 sleeping · last seen 14m ago</span>
+  </div>
+
+  <section class="grid">
+    <div class="col">
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">Agents &amp; AI Workloads</div>
+          <div class="panel-meta">5 TRACKED · SSE LIVE</div>
+        </div>
+        <div class="row-list">
+          <div class="row" onclick="openDrawer('Claude Code · lothlorien','morgiana · feat/ws-broker')">
+            <span class="dot run"></span>
+            <div><div class="r-name">Claude Code</div><div class="r-sub">lothlorien · morgiana</div></div>
+            <div class="r-step">go test -race ./internal/ws</div>
+            <div class="r-state run">Running</div>
+            <div class="r-metric"><strong>$0.84</strong>02:18</div>
+          </div>
+          <div class="row" onclick="openDrawer('Codex CLI · lothlorien','obsidian-tc · fix/index-lock')">
+            <span class="dot warn"></span>
+            <div><div class="r-name">Codex CLI</div><div class="r-sub">lothlorien · obsidian-tc</div></div>
+            <div class="r-step">awaiting approval gate</div>
+            <div class="r-state warn">Waiting</div>
+            <div class="r-metric"><strong>38% win</strong>06:41</div>
+          </div>
+          <div class="row" onclick="openDrawer('Hermes · cave','home-infra · main')">
+            <span class="dot"></span>
+            <div><div class="r-name">Hermes</div><div class="r-sub">cave · home-infra</div></div>
+            <div class="r-step">last active 9m ago</div>
+            <div class="r-state">Idle</div>
+            <div class="r-metric"><strong>$0.00</strong>9m ago</div>
+          </div>
+          <div class="row" onclick="openDrawer('ComfyUI · lothlorien','RTX 3080 · queue depth 2')">
+            <span class="dot info"></span>
+            <div><div class="r-name">ComfyUI</div><div class="r-sub">lothlorien · local GPU</div></div>
+            <div class="r-step">queue 2 · rendering frames</div>
+            <div class="r-state info">Active</div>
+            <div class="r-metric"><strong>6.8 GB</strong>VRAM</div>
+          </div>
+          <div class="row" onclick="openDrawer('Windmill Fleet · cave','1× Google Spot L4')">
+            <span class="dot ok"></span>
+            <div><div class="r-name">Windmill Fleet</div><div class="r-sub">cave → gcp spot L4</div></div>
+            <div class="r-step">embedding batch · running</div>
+            <div class="r-state ok">Running</div>
+            <div class="r-metric"><strong>$0.19 cr</strong>14:02</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">PR Radar &amp; Linked Tickets</div>
+          <div class="tabs">
+            <button class="tab active" data-f="all">All</button>
+            <button class="tab" data-f="ready">Ready</button>
+            <button class="tab" data-f="failing">Failing</button>
+            <button class="tab" data-f="review">Review</button>
+          </div>
+        </div>
+        <div class="row-list" id="pr-list">
+          <div class="pr-row" data-b="ready" onclick="openDrawer('PR #18 · morgiana','LIN-142 · Ready to Merge')">
+            <span class="ticket">LIN-142</span>
+            <div><div class="r-name">morgiana #18 — WS broker &amp; Ed25519</div><div class="r-sub">feat/ws-broker · +340 -42 · CI passed</div></div>
+            <span class="r-state ok">Ready</span>
+            <div style="text-align:right"><button class="btn-ghost btn-sm" onclick="event.stopPropagation();toast('Merge check queued for PR #18')">Merge</button></div>
+          </div>
+          <div class="pr-row" data-b="failing" onclick="openDrawer('PR #91 · obsidian-tc','LIN-138 · vitest failed')">
+            <span class="ticket" style="color:var(--danger)">LIN-138</span>
+            <div><div class="r-name">obsidian-tc #91 — SQLite lock retry</div><div class="r-sub">fix/index-lock · vitest check failed</div></div>
+            <span class="r-state err">Failing</span>
+            <div style="text-align:right"><button class="btn-ghost btn-sm" onclick="event.stopPropagation();openDrawer('Fix CI · PR #91','Dispatched vitest failure to Codex CLI')">Fix CI</button></div>
+          </div>
+          <div class="pr-row" data-b="review" onclick="openDrawer('PR #24 · audio-forge','LIN-151 · awaiting review')">
+            <span class="ticket" style="color:var(--board-ink)">LIN-151</span>
+            <div><div class="r-name">audio-forge #24 — SIMD filterbank</div><div class="r-sub">dsp-eq · +182 -64</div></div>
+            <span class="r-state warn">Review</span>
+            <div class="r-metric">open</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">Machines &amp; Telemetry</div>
+          <div class="panel-meta">LAN + TAILNET</div>
+        </div>
+        <div class="node">
+          <div class="node-top">
+            <span class="node-name"><span class="dot ok"></span>lothlorien</span>
+            <span class="node-spec">Win11 · 3 ctr · LAN 1ms</span>
+          </div>
+          <div class="meter"><span>RTX 3080</span><div class="meter-track"><b class="meter-fill fill-mid" style="width:68%"></b></div><span class="meter-val">6.8 / 10G</span></div>
+          <div class="meter"><span>Drive C:</span><div class="meter-track"><b class="meter-fill fill-hot" style="width:87%"></b></div><span class="meter-val">87%</span></div>
+        </div>
+        <div class="node">
+          <div class="node-top">
+            <span class="node-name"><span class="dot ok"></span>cave</span>
+            <span class="node-spec">OCI ARM64 · 36 ctr · 18ms</span>
+          </div>
+          <div class="meter"><span>CPU 4c</span><div class="meter-track"><b class="meter-fill fill-calm" style="width:14%"></b></div><span class="meter-val">14%</span></div>
+          <div class="meter"><span>RAM 23G</span><div class="meter-track"><b class="meter-fill fill-calm" style="width:35%"></b></div><span class="meter-val">8.0 / 23G</span></div>
+          <div class="meter"><span>/data</span><div class="meter-track"><b class="meter-fill fill-warm" style="width:76%"></b></div><span class="meter-val">76%</span></div>
+        </div>
+        <div class="node stale">
+          <div class="node-top">
+            <span class="node-name"><span class="dot warn"></span>macbook-m4</span>
+            <span class="node-spec">macOS · stale 14m</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">Cost Ledger &amp; Quotas</div>
+          <div class="panel-meta">3-BUCKET · DEDUPED</div>
+        </div>
+        <div class="cost-body">
+          <div class="cost-head">
+            <div class="cost-num"><div class="k">Metered</div><div class="v">$3.42</div><div class="s">out-of-pocket</div></div>
+            <div class="cost-num"><div class="k">GCP Credit</div><div class="v" style="color:var(--accent)">$14.20</div><div class="s">of $40.00</div></div>
+            <div class="cost-num"><div class="k">Claude 5h</div><div class="v" style="color:var(--positive)">44%</div><div class="s">rolling win</div></div>
+          </div>
+          <div class="meter"><span>GCP Cr.</span><div class="meter-track"><b class="meter-fill fill-mid" style="width:36%"></b></div><span class="meter-val">$14.2/$40</span></div>
+          <div class="meter"><span>Freestyle</span><div class="meter-track"><b class="meter-fill fill-calm" style="width:40%"></b></div><span class="meter-val">18 / 45h</span></div>
+          <div class="meter"><span>Modal</span><div class="meter-track"><b class="meter-fill fill-mid" style="width:28%"></b></div><span class="meter-val">$8.5/$30</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>MORGIANA · VARIANT 05 — OBSIDIAN CRAFT (THE40THIEVES.DEV × AUNYSILLYME.DEV COLOR STACK)</span>
+    <span class="ramp" title="color-mix(in oklch, gold X%, crimson)">
+      <span>OKLCH THERMAL</span>
+      <i style="background:color-mix(in oklch, #d7bd8a 85%, #c62838)"></i>
+      <i style="background:color-mix(in oklch, #d7bd8a 65%, #c62838)"></i>
+      <i style="background:color-mix(in oklch, #d7bd8a 45%, #c62838)"></i>
+      <i style="background:color-mix(in oklch, #d7bd8a 25%, #c62838)"></i>
+    </span>
+  </footer>
+</main>
+
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer">
+  <div class="d-head">
+    <div><div class="r-name" id="dr-title">Console</div><div class="r-sub" id="dr-sub"></div></div>
+    <button class="btn-ghost btn-sm" onclick="closeDrawer()">Esc</button>
+  </div>
+  <div class="d-body" id="dr-body">
+    <div class="trace"><div class="th"><span>01 · Reasoning</span><span>00:12</span></div>Inspecting WS handshake challenge nonce lifecycle and verifying Ed25519 signature bytes before promoting session.</div>
+    <div class="trace"><div class="th"><span>02 · Tool Call</span><span>1.41s</span></div>$ go test -race ./internal/ws -count=1<br />PASS ok morgiana/internal/ws</div>
+    <div class="trace"><div class="th"><span>03 · Diff</span><span>internal/ws</span></div><span class="diff-del">- if !verifyToken(msg.Token) { return err }</span><br /><span class="diff-add">+ if !ed25519.Verify(pub, nonce, msg.Sig) { return ErrBadSig }</span></div>
+    <div class="trace"><div class="th"><span>04 · Provenance</span><span>$0.84 metered</span></div>42k out · 310k cache_read · dedup_key: litellm_92fa</div>
+  </div>
+  <div class="d-foot">
+    <input id="dr-input" placeholder="Send follow-up prompt (ACP / PTY)..." />
+    <button class="btn-primary" onclick="sendPrompt()">Send</button>
+  </div>
+</aside>
+
+<div class="modal-wrap" id="cmd-wrap" onclick="if(event.target===this)toggleCmd(false)">
+  <div class="palette">
+    <input id="cmd-input" placeholder="Search nodes, agents, PRs, tickets, actions..." oninput="filterCmd(this.value)" />
+    <div id="cmd-list"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  if (params.get('theme') === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+  }
+  document.getElementById('theme-btn').onclick = () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    if (cur === 'light') {
+      document.documentElement.removeAttribute('data-theme');
+      toast('Dark theme · Obsidian #090e14');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      toast('Light theme · Mineral Paper #f7f5ef');
+    }
+  };
+
+  function decide(choice) {
+    const b = document.getElementById('att-banner');
+    b.classList.add('sealed');
+    document.getElementById('att-tag').textContent = choice === 'approved' ? 'Checkpoint Sealed · Approved' : 'Checkpoint Sealed · Denied';
+    document.getElementById('att-tag').style.color = choice === 'approved' ? 'var(--positive)' : 'var(--danger)';
+    document.getElementById('att-sub').textContent = 'immutable entry sha256:9f2c4e18… · signed human@tailnet';
+    document.getElementById('att-acts').innerHTML = `<span class="r-state ${choice === 'approved' ? 'ok' : 'err'}" style="padding:0 8px">${choice === 'approved' ? 'Approved' : 'Denied'}</span>`;
+    toast(`Approval ${choice} — sealed to provenance_log`);
+  }
+
+  function adopt(mode) {
+    document.getElementById('disc-item').innerHTML = `<span class="dot ok"></span> windmill-1.864.1 set to <strong>${mode}</strong>`;
+    toast(`windmill-1.864.1 → ${mode}`);
+  }
+
+  let locked = false;
+  document.getElementById('lock-btn').onclick = e => {
+    locked = !locked;
+    e.currentTarget.classList.toggle('locked', locked);
+    e.currentTarget.textContent = locked ? 'Locked' : 'Lockdown';
+    document.getElementById('bdot').classList.toggle('locked', locked);
+    toast(locked ? 'Global Read-Only Lockdown engaged' : 'Lockdown lifted');
+  };
+
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    const f = t.dataset.f;
+    document.querySelectorAll('#pr-list .pr-row').forEach(r => {
+      r.style.display = (f === 'all' || r.dataset.b === f) ? 'grid' : 'none';
+    });
+  });
+
+  function openDrawer(t, s) {
+    document.getElementById('dr-title').textContent = t;
+    document.getElementById('dr-sub').textContent = s;
+    document.getElementById('drawer').classList.add('open');
+    document.getElementById('scrim').classList.add('open');
+  }
+  function closeDrawer() {
+    document.getElementById('drawer').classList.remove('open');
+    document.getElementById('scrim').classList.remove('open');
+  }
+  function sendPrompt() {
+    const inp = document.getElementById('dr-input');
+    if (!inp.value.trim()) return;
+    const d = document.createElement('div');
+    d.className = 'trace';
+    d.innerHTML = `<div class="th"><span>Follow-up</span><span>now</span></div>${inp.value.replace(/</g, '&lt;')}`;
+    document.getElementById('dr-body').appendChild(d);
+    inp.value = '';
+    d.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  const CMDS = [
+    ['Claude Code · lothlorien', () => openDrawer('Claude Code · lothlorien', 'morgiana · feat/ws-broker')],
+    ['Fix CI on PR #91 (obsidian-tc)', () => openDrawer('Fix CI · PR #91', 'Dispatched vitest failure to Codex CLI')],
+    ['Toggle Dark / Light theme', () => document.getElementById('theme-btn').click()],
+    ['Verify provenance hash chain', () => toast('morgiana audit verify — 142 rows valid')],
+  ];
+  function filterCmd(q) {
+    const l = document.getElementById('cmd-list');
+    l.innerHTML = '';
+    CMDS.filter(c => c[0].toLowerCase().includes(q.toLowerCase())).forEach(c => {
+      const d = document.createElement('div');
+      d.className = 'pal-item';
+      d.innerHTML = `<span>${c[0]}</span><span style="color:var(--quiet)">↵</span>`;
+      d.onclick = () => { toggleCmd(false); c[1](); };
+      l.appendChild(d);
+    });
+  }
+  function toggleCmd(o) {
+    document.getElementById('cmd-wrap').classList.toggle('open', o);
+    if (o) { filterCmd(''); setTimeout(() => document.getElementById('cmd-input').focus(), 20); }
+  }
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); toggleCmd(true); }
+    if (e.key === 'Escape') { toggleCmd(false); closeDrawer(); }
+  });
+  let tt;
+  function toast(m) {
+    const t = document.getElementById('toast');
+    t.textContent = m; t.classList.add('show');
+    clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+</script>
+</body>
+</html>

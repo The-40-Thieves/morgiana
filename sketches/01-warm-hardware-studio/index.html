@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MORGIANA — Warm Hardware Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --chassis: #11100F;
+    --bay: #181614;
+    --module: #211E1B;
+    --well: #0D0C0B;
+    --seam: #2E2A26;
+    --seam-lit: #453F39;
+    --bone: #EDE8DF;
+    --sand: #9E9589;
+    --ash: #7E766C;
+    --vermilion: #E85D3F;
+    --vermilion-dim: rgba(232, 93, 63, 0.14);
+    --brass: #D4A351;
+    --brass-dim: rgba(212, 163, 81, 0.14);
+    --sage: #4FB286;
+    --sage-dim: rgba(79, 178, 134, 0.14);
+    --led-off: #272421;
+    --sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    --r: 3px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--chassis); color: var(--bone); font-family: var(--sans); font-size: 13px; -webkit-font-smoothing: antialiased; }
+  body {
+    background-image:
+      radial-gradient(rgba(237, 232, 223, 0.025) 1px, transparent 0),
+      linear-gradient(180deg, #141210 0%, #0E0D0C 100%);
+    background-size: 18px 18px, 100% 100%;
+    overflow-x: hidden;
+  }
+  .tnum { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  button, input { font-family: inherit; color: inherit; }
+
+  /* TOP RACK STRIP */
+  .rack-bar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    height: 50px; padding: 0 18px;
+    background: #141210;
+    border-bottom: 1px solid var(--seam);
+    box-shadow: inset 0 -1px 0 rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .screw {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #4A443E, #1D1B18);
+    border: 1px solid #0B0A09; position: relative; flex-shrink: 0;
+  }
+  .screw::after {
+    content: ""; position: absolute; left: 1px; right: 1px; top: 3.5px; height: 1px;
+    background: #111; transform: rotate(-28deg);
+  }
+  .brand-mark {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-weight: 600; font-size: 13px; letter-spacing: 0.16em;
+  }
+  .power-led {
+    width: 8px; height: 8px; border-radius: 1px;
+    background: var(--sage);
+    box-shadow: 0 0 8px rgba(79,178,134,0.65);
+  }
+  .power-led.locked { background: var(--vermilion); box-shadow: 0 0 8px rgba(232,93,63,0.75); }
+  .brand-sub { font-family: var(--mono); font-size: 10px; color: var(--ash); letter-spacing: 0.08em; padding-left: 10px; border-left: 1px solid var(--seam); }
+
+  .telemetry-strip { display: flex; align-items: center; gap: 4px; }
+  .readout {
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 10px; background: var(--well); border: 1px solid var(--seam);
+    border-radius: var(--r); font-family: var(--mono); font-size: 11px;
+  }
+  .readout .k { color: var(--ash); font-size: 10px; letter-spacing: 0.08em; }
+  .readout .v { color: var(--bone); font-weight: 500; }
+  .readout .v.brass { color: var(--brass); }
+  .readout .v.sage { color: var(--sage); }
+  .readout .v.verm { color: var(--vermilion); }
+
+  .rack-controls { display: flex; align-items: center; gap: 8px; }
+  .hw-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 10px; border-radius: var(--r);
+    background: linear-gradient(180deg, #27231F 0%, #1D1A17 100%);
+    border: 1px solid var(--seam-lit);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 1px 2px rgba(0,0,0,0.45);
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em;
+    cursor: pointer; transition: all 120ms ease;
+  }
+  .hw-btn:hover { background: linear-gradient(180deg, #2E2924 0%, #231F1C 100%); border-color: #5C544B; }
+  .hw-btn.primary {
+    background: linear-gradient(180deg, #F06D4F 0%, #D94E30 100%);
+    border-color: #FF876C; color: #11100F; font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 1px 3px rgba(0,0,0,0.5);
+  }
+  .hw-btn.primary:hover { filter: brightness(1.06); }
+  .hw-btn.sage {
+    background: var(--sage-dim); border-color: rgba(79,178,134,0.45); color: var(--sage);
+  }
+  .hw-btn.lock-on {
+    background: var(--vermilion-dim); border-color: var(--vermilion); color: var(--vermilion);
+  }
+  .kbd {
+    font-family: var(--mono); font-size: 10px; padding: 1px 5px;
+    background: var(--well); border: 1px solid var(--seam); border-radius: 2px; color: var(--sand);
+  }
+
+  /* MAIN RACK CONTAINER */
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 14px 18px 28px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* NEEDS YOU ANNUNCIATOR */
+  .annunciator {
+    display: grid; grid-template-columns: 1.5fr 1fr 0.7fr; gap: 10px;
+  }
+  .alert-bay {
+    background: var(--bay); border: 1px solid var(--seam); border-radius: var(--r);
+    padding: 11px 13px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border-left: 3px solid var(--brass);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+  .alert-bay.critical { border-left-color: var(--vermilion); }
+  .alert-bay.resolved { border-left-color: var(--sage); opacity: 0.92; }
+  .alert-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .alert-tag { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; color: var(--brass); text-transform: uppercase; }
+  .alert-bay.critical .alert-tag { color: var(--vermilion); }
+  .alert-bay.resolved .alert-tag { color: var(--sage); }
+  .alert-title { font-size: 12.5px; font-weight: 500; color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alert-sub { font-family: var(--mono); font-size: 10.5px; color: var(--sand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alert-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  /* BAYS GRID */
+  .grid {
+    display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start;
+  }
+  .col { display: flex; flex-direction: column; gap: 14px; }
+  .bay {
+    background: var(--bay); border: 1px solid var(--seam); border-radius: var(--r);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03), 0 4px 14px rgba(0,0,0,0.32);
+    overflow: hidden;
+  }
+  .bay-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 14px; background: #151311; border-bottom: 1px solid var(--seam);
+  }
+  .ch-label { display: flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; color: var(--sand); text-transform: uppercase; }
+  .ch-num { color: var(--bone); font-weight: 600; background: var(--module); border: 1px solid var(--seam); padding: 1px 6px; border-radius: 2px; }
+  .bay-body { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+
+  /* CHANNEL ROWS */
+  .ch-row {
+    display: grid; grid-template-columns: 8px 1.2fr 1.3fr 82px 86px; align-items: center; gap: 11px;
+    padding: 9px 10px; background: var(--module); border: 1px solid var(--seam);
+    border-radius: var(--r); cursor: pointer; transition: border-color 120ms, background 120ms;
+  }
+  .ch-row:hover { border-color: var(--seam-lit); background: #26221E; }
+  .led { width: 7px; height: 7px; border-radius: 1px; background: var(--ash); }
+  .led.run { background: var(--vermilion); box-shadow: 0 0 7px rgba(232,93,63,0.7); }
+  .led.wait { background: var(--brass); box-shadow: 0 0 6px rgba(212,163,81,0.55); }
+  .led.ok { background: var(--sage); }
+  .ch-name { font-weight: 600; font-size: 12.5px; color: var(--bone); }
+  .ch-sub { font-family: var(--mono); font-size: 10.5px; color: var(--sand); margin-top: 2px; }
+  .ch-step { font-family: var(--mono); font-size: 11px; color: var(--bone); opacity: 0.88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stamp {
+    display: inline-flex; justify-content: center; align-items: center;
+    font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em;
+    padding: 3px 7px; border-radius: 2px; text-transform: uppercase;
+  }
+  .stamp.run { background: var(--vermilion-dim); color: var(--vermilion); border: 1px solid rgba(232,93,63,0.38); }
+  .stamp.wait { background: var(--brass-dim); color: var(--brass); border: 1px solid rgba(212,163,81,0.38); }
+  .stamp.ok { background: var(--sage-dim); color: var(--sage); border: 1px solid rgba(79,178,134,0.35); }
+  .stamp.idle { background: var(--well); color: var(--ash); border: 1px solid var(--seam); }
+  .ch-metric { text-align: right; font-family: var(--mono); font-size: 11px; color: var(--sand); font-variant-numeric: tabular-nums; }
+  .ch-metric strong { display: block; color: var(--bone); font-weight: 500; }
+
+  /* 16-SEGMENT VU METERS */
+  .node-card {
+    padding: 10px 12px; background: var(--module); border: 1px solid var(--seam); border-radius: var(--r);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .node-card.stale { opacity: 0.62; }
+  .node-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .node-title { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-weight: 600; font-size: 12px; }
+  .node-meta { font-family: var(--mono); font-size: 10px; color: var(--sand); }
+  .meter-grid { display: grid; grid-template-columns: 58px 1fr 66px; align-items: center; gap: 8px; }
+  .meter-lbl { font-family: var(--mono); font-size: 10px; color: var(--sand); letter-spacing: 0.05em; }
+  .vu { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; height: 10px; }
+  .vu i { display: block; background: var(--led-off); border-radius: 1px; }
+  .vu i.on-sage { background: var(--sage); }
+  .vu i.on-brass { background: var(--brass); }
+  .vu i.on-verm { background: var(--vermilion); }
+  .meter-val { font-family: var(--mono); font-size: 10.5px; color: var(--bone); text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* PR RADAR TABS */
+  .tabs { display: flex; gap: 4px; }
+  .tab {
+    padding: 3px 8px; border-radius: 2px; border: 1px solid transparent;
+    background: transparent; font-family: var(--mono); font-size: 10px; color: var(--sand); cursor: pointer;
+    letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .tab.active { background: var(--module); border-color: var(--seam-lit); color: var(--bone); }
+  .pr-row {
+    display: grid; grid-template-columns: 74px 1.5fr 72px 110px; align-items: center; gap: 10px;
+    padding: 8px 10px; background: var(--module); border: 1px solid var(--seam); border-radius: var(--r);
+    cursor: pointer;
+  }
+  .pr-row:hover { border-color: var(--seam-lit); }
+  .ticket-id { font-family: var(--mono); font-size: 10.5px; color: var(--brass); }
+  .cost-split { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cost-box {
+    background: var(--well); border: 1px solid var(--seam); border-radius: var(--r); padding: 9px 11px;
+  }
+  .cost-box .k { font-family: var(--mono); font-size: 9.5px; color: var(--ash); letter-spacing: 0.09em; text-transform: uppercase; }
+  .cost-box .v { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--bone); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .cost-box .s { font-family: var(--mono); font-size: 10px; color: var(--sand); margin-top: 2px; }
+
+  /* DRAWER */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 40; display: none; }
+  .scrim.open { display: block; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 470px; max-width: 96vw; z-index: 50;
+    background: var(--bay); border-left: 1px solid var(--seam-lit);
+    display: flex; flex-direction: column; transform: translateX(100%); transition: transform 180ms ease;
+    box-shadow: -12px 0 36px rgba(0,0,0,0.6);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { padding: 14px 16px; border-bottom: 1px solid var(--seam); display: flex; justify-content: space-between; align-items: center; background: #141210; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .trace-step {
+    padding: 9px 11px; background: var(--module); border: 1px solid var(--seam); border-left: 2px solid var(--sand);
+    border-radius: var(--r); font-family: var(--mono); font-size: 11px; line-height: 1.5;
+  }
+  .trace-step.tool { border-left-color: var(--vermilion); }
+  .trace-step.ok { border-left-color: var(--sage); }
+  .trace-step .hd { display: flex; justify-content: space-between; font-size: 10px; color: var(--sand); margin-bottom: 4px; text-transform: uppercase; }
+  .diff-box {
+    background: var(--well); border: 1px solid var(--seam); border-radius: var(--r);
+    padding: 10px; font-family: var(--mono); font-size: 11px; line-height: 1.55; white-space: pre;
+  }
+  .diff-add { color: var(--sage); }
+  .diff-del { color: var(--vermilion); }
+  .drawer-foot { padding: 12px 16px; border-top: 1px solid var(--seam); display: flex; gap: 8px; background: #141210; }
+  .hw-input {
+    flex: 1; background: var(--well); border: 1px solid var(--seam-lit); border-radius: var(--r);
+    padding: 8px 10px; font-family: var(--mono); font-size: 11.5px; color: var(--bone); outline: none;
+  }
+  .hw-input:focus { border-color: var(--brass); }
+
+  /* CMD PALETTE */
+  .modal-wrap { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 60; display: none; align-items: flex-start; justify-content: center; padding-top: 11vh; }
+  .modal-wrap.open { display: flex; }
+  .palette {
+    width: 580px; max-width: 94vw; background: var(--bay); border: 1px solid var(--seam-lit);
+    border-radius: var(--r); box-shadow: 0 24px 60px rgba(0,0,0,0.75); overflow: hidden;
+  }
+  .palette input { width: 100%; background: var(--well); border: 0; border-bottom: 1px solid var(--seam); padding: 13px 16px; font-family: var(--mono); font-size: 13px; outline: none; }
+  .palette-list { max-height: 300px; overflow-y: auto; padding: 6px; }
+  .pal-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 10px; border-radius: 2px; cursor: pointer; font-family: var(--mono); font-size: 11.5px; }
+  .pal-item:hover { background: var(--module); }
+  .pal-item .meta { font-size: 10px; color: var(--ash); }
+
+  .toast {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 70;
+    background: var(--module); border: 1px solid var(--brass); color: var(--bone);
+    padding: 8px 14px; border-radius: var(--r); font-family: var(--mono); font-size: 11px;
+    display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+  }
+  .toast.show { display: block; }
+  .foot-note { text-align: center; font-family: var(--mono); font-size: 10px; color: var(--ash); letter-spacing: 0.08em; padding-top: 2px; }
+</style>
+</head>
+<body>
+
+<header class="rack-bar">
+  <div class="brand">
+    <div class="screw"></div>
+    <div class="brand-mark"><span class="power-led" id="power-led"></span>MORGIANA</div>
+    <span class="brand-sub">UNIT 01 // WARM HARDWARE STUDIO</span>
+  </div>
+  <div class="telemetry-strip">
+    <div class="readout"><span class="k">AGENTS</span><span class="v verm">2 RUN</span></div>
+    <div class="readout"><span class="k">NODES</span><span class="v sage">2/3 OK</span></div>
+    <div class="readout"><span class="k">GPU</span><span class="v brass">3080 · 68%</span></div>
+    <div class="readout"><span class="k">TODAY $</span><span class="v">$3.42 MET</span></div>
+    <div class="readout"><span class="k">CREDITS</span><span class="v brass">$14.20/$40</span></div>
+  </div>
+  <div class="rack-controls">
+    <button class="hw-btn" id="open-cmd">CMD <span class="kbd">⌘K</span></button>
+    <button class="hw-btn" id="lock-btn">LOCK: OFF</button>
+    <div class="screw"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="annunciator" id="needs-you">
+    <div class="alert-bay critical" id="approval-bay">
+      <div class="alert-meta">
+        <span class="alert-tag" id="approval-tag">▲ TIER-3 APPROVAL · POLICY: MEDIUM-JOBS</span>
+        <span class="alert-title">claude-lothlorien → ops:pr:merge on The-40-Thieves/morgiana#18</span>
+        <span class="alert-sub" id="approval-sub">est. $0.00 · branch feat/ws-broker · awaiting signed decision</span>
+      </div>
+      <div class="alert-actions" id="approval-actions">
+        <button class="hw-btn primary" onclick="decideApproval('approved')">APPROVE</button>
+        <button class="hw-btn" onclick="decideApproval('denied')">DENY</button>
+      </div>
+    </div>
+
+    <div class="alert-bay" id="discovery-bay">
+      <div class="alert-meta">
+        <span class="alert-tag" id="discovery-tag">◆ DISCOVERY · CAVE:8131</span>
+        <span class="alert-title">windmill-1.864.1 detected</span>
+        <span class="alert-sub">manifest diff +1 workflow engine · adopt controls?</span>
+      </div>
+      <div class="alert-actions" id="discovery-actions">
+        <button class="hw-btn sage" onclick="adoptDiscovery('tracked')">TRACK</button>
+        <button class="hw-btn" onclick="adoptDiscovery('adopted')">ADOPT</button>
+        <button class="hw-btn" onclick="adoptDiscovery('ignored')">IGN</button>
+      </div>
+    </div>
+
+    <div class="alert-bay">
+      <div class="alert-meta">
+        <span class="alert-tag">● STORAGE WARN · LOTHLORIEN</span>
+        <span class="alert-title">Drive C: at 87% capacity</span>
+        <span class="alert-sub">121 GB free / 953 GB total</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <!-- LEFT COLUMN -->
+    <div class="col">
+      <div class="bay">
+        <div class="bay-head">
+          <div class="ch-label"><span class="ch-num">CH 01</span> Agents &amp; AI Workloads</div>
+          <span class="tnum" style="font-size:10px;color:var(--ash)">CLICK ROW → CONSOLE</span>
+        </div>
+        <div class="bay-body">
+          <div class="ch-row" onclick="openDrawer('Claude Code @ lothlorien','morgiana · feat/ws-broker','running')">
+            <span class="led run"></span>
+            <div><div class="ch-name">Claude Code</div><div class="ch-sub">lothlorien · morgiana</div></div>
+            <div class="ch-step">go test -race ./internal/ws</div>
+            <span class="stamp run">RUNNING</span>
+            <div class="ch-metric"><strong>$0.84</strong>02:18</div>
+          </div>
+          <div class="ch-row" onclick="openDrawer('Codex CLI @ lothlorien','obsidian-tc · fix/index-lock','wait')">
+            <span class="led wait"></span>
+            <div><div class="ch-name">Codex CLI</div><div class="ch-sub">lothlorien · obsidian-tc</div></div>
+            <div class="ch-step">awaiting approval gate</div>
+            <span class="stamp wait">WAITING</span>
+            <div class="ch-metric"><strong>38% win</strong>06:41</div>
+          </div>
+          <div class="ch-row" onclick="openDrawer('Hermes @ cave','home-infra · main','idle')">
+            <span class="led"></span>
+            <div><div class="ch-name">Hermes</div><div class="ch-sub">cave · home-infra</div></div>
+            <div class="ch-step">last active 9m ago</div>
+            <span class="stamp idle">IDLE</span>
+            <div class="ch-metric"><strong>$0.00</strong>09m ago</div>
+          </div>
+          <div class="ch-row" onclick="openDrawer('ComfyUI @ lothlorien','RTX 3080 · queue depth 2','running')">
+            <span class="led run"></span>
+            <div><div class="ch-name">ComfyUI</div><div class="ch-sub">lothlorien · local GPU</div></div>
+            <div class="ch-step">queue 2 · rendering frame pass</div>
+            <span class="stamp run">ACTIVE</span>
+            <div class="ch-metric"><strong>6.8 GB</strong>VRAM</div>
+          </div>
+          <div class="ch-row" onclick="openDrawer('Windmill Fleet @ cave','1× Google Spot L4','running')">
+            <span class="led ok"></span>
+            <div><div class="ch-name">Windmill Fleet</div><div class="ch-sub">cave → gcp spot L4</div></div>
+            <div class="ch-step">f/fleet/run · embedding batch</div>
+            <span class="stamp ok">RUNNING</span>
+            <div class="ch-metric"><strong>$0.19 cr</strong>14:02</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bay">
+        <div class="bay-head">
+          <div class="ch-label"><span class="ch-num">CH 02</span> PR Radar &amp; Tickets</div>
+          <div class="tabs">
+            <button class="tab active" data-filter="all">All (3)</button>
+            <button class="tab" data-filter="ready">Ready</button>
+            <button class="tab" data-filter="failing">Failing</button>
+            <button class="tab" data-filter="review">Review</button>
+          </div>
+        </div>
+        <div class="bay-body" id="pr-list">
+          <div class="pr-row" data-bucket="ready" onclick="openDrawer('PR #18 · morgiana','LIN-142 · feat/ws-broker','ok')">
+            <span class="ticket-id">LIN-142</span>
+            <div><div class="ch-name">morgiana #18 — WS broker &amp; Ed25519</div><div class="ch-sub">feat/ws-broker · +340 -42 · CI passed</div></div>
+            <span class="stamp ok">READY</span>
+            <div class="ch-metric"><button class="hw-btn sage" onclick="event.stopPropagation();toast('Queued merge check for PR #18')">MERGE</button></div>
+          </div>
+          <div class="pr-row" data-bucket="failing" onclick="openDrawer('PR #91 · obsidian-tc','LIN-138 · fix/index-lock','running')">
+            <span class="ticket-id">LIN-138</span>
+            <div><div class="ch-name">obsidian-tc #91 — SQLite lock retry</div><div class="ch-sub">fix/index-lock · vitest check failed</div></div>
+            <span class="stamp run">FAILING</span>
+            <div class="ch-metric"><button class="hw-btn primary" onclick="event.stopPropagation();openDrawer('Fix CI · PR #91','Dispatched failing vitest log → Codex CLI','running')">FIX CI</button></div>
+          </div>
+          <div class="pr-row" data-bucket="review" onclick="openDrawer('PR #24 · audio-forge','LIN-151 · dsp-eq','wait')">
+            <span class="ticket-id">LIN-151</span>
+            <div><div class="ch-name">audio-forge #24 — SIMD filterbank</div><div class="ch-sub">main ← dsp-eq · awaiting review</div></div>
+            <span class="stamp wait">REVIEW</span>
+            <div class="ch-metric" style="color:var(--sand)">+182 -64</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col">
+      <div class="bay">
+        <div class="bay-head">
+          <div class="ch-label"><span class="ch-num">CH 03</span> Machine Meters (VU)</div>
+          <span class="tnum" style="font-size:10px;color:var(--sage)">● SSE 10s</span>
+        </div>
+        <div class="bay-body">
+          <div class="node-card">
+            <div class="node-top">
+              <div class="node-title"><span class="led ok"></span>lothlorien <span class="ch-sub">WIN11 · LAN 1ms</span></div>
+              <span class="node-meta">3 CTR · HOME</span>
+            </div>
+            <div class="meter-grid"><span class="meter-lbl">RTX 3080</span><div class="vu" data-val="68" data-color="brass"></div><span class="meter-val">68%</span></div>
+            <div class="meter-grid"><span class="meter-lbl">VRAM</span><div class="vu" data-val="68" data-color="brass"></div><span class="meter-val">6.8/10G</span></div>
+            <div class="meter-grid"><span class="meter-lbl">DISK C:</span><div class="vu" data-val="87" data-color="verm"></div><span class="meter-val">87%</span></div>
+          </div>
+
+          <div class="node-card">
+            <div class="node-top">
+              <div class="node-title"><span class="led ok"></span>cave <span class="ch-sub">OCI ARM64 · TS 18ms</span></div>
+              <span class="node-meta">36 CTR · 100.64.0.10</span>
+            </div>
+            <div class="meter-grid"><span class="meter-lbl">CPU 4c</span><div class="vu" data-val="14" data-color="sage"></div><span class="meter-val">14%</span></div>
+            <div class="meter-grid"><span class="meter-lbl">RAM 23G</span><div class="vu" data-val="35" data-color="sage"></div><span class="meter-val">8.0/23G</span></div>
+            <div class="meter-grid"><span class="meter-lbl">/DATA</span><div class="vu" data-val="76" data-color="brass"></div><span class="meter-val">76%</span></div>
+          </div>
+
+          <div class="node-card stale">
+            <div class="node-top">
+              <div class="node-title"><span class="led wait"></span>macbook-m4 <span class="ch-sub">MACOS · SLEEPING</span></div>
+              <span class="stamp wait">STALE 14M</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bay">
+        <div class="bay-head">
+          <div class="ch-label"><span class="ch-num">CH 04</span> Cost Ledger &amp; Quotas</div>
+          <span class="tnum" style="font-size:10px;color:var(--ash)">3-BUCKET SPLIT</span>
+        </div>
+        <div class="bay-body">
+          <div class="cost-split">
+            <div class="cost-box"><div class="k">Metered</div><div class="v">$3.42</div><div class="s">out-of-pocket</div></div>
+            <div class="cost-box"><div class="k">GCP Credit</div><div class="v" style="color:var(--brass)">$14.20</div><div class="s">of $40.00 mo</div></div>
+            <div class="cost-box"><div class="k">Claude 5h</div><div class="v" style="color:var(--sage)">44%</div><div class="s">quota window</div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px;margin-top:4px;">
+            <div class="meter-grid"><span class="meter-lbl">GCP CR</span><div class="vu" data-val="36" data-color="sage"></div><span class="meter-val">$14.2/$40</span></div>
+            <div class="meter-grid"><span class="meter-lbl">FREESTY</span><div class="vu" data-val="40" data-color="sage"></div><span class="meter-val">18/45h</span></div>
+            <div class="meter-grid"><span class="meter-lbl">MODAL</span><div class="vu" data-val="28" data-color="brass"></div><span class="meter-val">$8.5/$30</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="foot-note">VARIANT 01 · WARM HARDWARE STUDIO — ANODIZED CHARCOAL · SIGNAL VERMILION · PATINA BRASS · 16-SEG VU METERS · PROTOTYPE SKETCH</div>
+</main>
+
+<!-- CONSOLE DRAWER -->
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div>
+      <div class="ch-name" id="dr-title">Agent Console</div>
+      <div class="ch-sub" id="dr-sub">lothlorien</div>
+    </div>
+    <button class="hw-btn" onclick="closeDrawer()">ESC</button>
+  </div>
+  <div class="drawer-body" id="dr-body">
+    <div class="trace-step"><div class="hd"><span>01 · THOUGHT</span><span>00:12</span></div>Inspecting WS handshake challenge nonce lifecycle and verifying Ed25519 signature bytes before promoting session.</div>
+    <div class="trace-step tool"><div class="hd"><span>02 · TOOL CALL</span><span>go test -race</span></div>$ go test -race ./internal/ws -count=1<br />PASS ok morgiana/internal/ws 1.412s</div>
+    <div class="diff-box"><span class="diff-del">- if !verifyToken(msg.Token) { return err }</span>
+<span class="diff-add">+ if !ed25519.Verify(pub, nonce, msg.Sig) { return ErrBadSig }</span></div>
+    <div class="trace-step ok"><div class="hd"><span>03 · PROVENANCE</span><span>$0.84 METERED</span></div>42k out · 310k cache_read · dedup_key: litellm_92fa</div>
+  </div>
+  <div class="drawer-foot">
+    <input class="hw-input" id="dr-input" placeholder="Send follow-up prompt (ACP / PTY)..." />
+    <button class="hw-btn primary" onclick="sendPrompt()">SEND</button>
+  </div>
+</aside>
+
+<!-- CMD PALETTE -->
+<div class="modal-wrap" id="cmd-wrap" onclick="if(event.target===this)toggleCmd(false)">
+  <div class="palette">
+    <input id="cmd-input" placeholder="> Search nodes, agents, PRs, tickets, actions..." oninput="filterCmd(this.value)" />
+    <div class="palette-list" id="cmd-list"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  document.querySelectorAll('.vu').forEach(el => {
+    const pct = Number(el.dataset.val || 0);
+    const col = el.dataset.color || 'sage';
+    const lit = Math.round((pct / 100) * 16);
+    for (let i = 0; i < 16; i++) {
+      const seg = document.createElement('i');
+      if (i < lit) seg.className = 'on-' + col;
+      el.appendChild(seg);
+    }
+  });
+
+  function decideApproval(choice) {
+    const bay = document.getElementById('approval-bay');
+    const tag = document.getElementById('approval-tag');
+    const sub = document.getElementById('approval-sub');
+    const act = document.getElementById('approval-actions');
+    bay.classList.remove('critical');
+    bay.classList.add('resolved');
+    tag.textContent = choice === 'approved' ? '✓ CHECKPOINT LOCKED · APPROVED' : '× CHECKPOINT LOCKED · DENIED';
+    sub.textContent = `signed sha256:9f2c4e18… · actor: human@tailnet · immutable audit row`;
+    act.innerHTML = `<span class="stamp ${choice === 'approved' ? 'ok' : 'run'}">${choice.toUpperCase()}</span>`;
+    toast(`Approval ${choice} — sealed to provenance_log`);
+  }
+
+  function adoptDiscovery(mode) {
+    const bay = document.getElementById('discovery-bay');
+    document.getElementById('discovery-tag').textContent = `✓ WINDMILL · ${mode.toUpperCase()}`;
+    document.getElementById('discovery-actions').innerHTML = `<span class="stamp ok">${mode.toUpperCase()}</span>`;
+    bay.classList.add('resolved');
+    toast(`windmill-1.864.1 set to ${mode}`);
+  }
+
+  let locked = false;
+  document.getElementById('lock-btn').addEventListener('click', (e) => {
+    locked = !locked;
+    e.currentTarget.textContent = locked ? 'LOCK: ACTIVE' : 'LOCK: OFF';
+    e.currentTarget.classList.toggle('lock-on', locked);
+    document.getElementById('power-led').classList.toggle('locked', locked);
+    toast(locked ? 'Global Kill Switch engaged — all exec paused' : 'Lockdown lifted — normal ops');
+  });
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const f = btn.dataset.filter;
+      document.querySelectorAll('#pr-list .pr-row').forEach(r => {
+        r.style.display = (f === 'all' || r.dataset.bucket === f) ? 'grid' : 'none';
+      });
+    });
+  });
+
+  function openDrawer(title, sub) {
+    document.getElementById('dr-title').textContent = title;
+    document.getElementById('dr-sub').textContent = sub;
+    document.getElementById('drawer').classList.add('open');
+    document.getElementById('scrim').classList.add('open');
+  }
+  function closeDrawer() {
+    document.getElementById('drawer').classList.remove('open');
+    document.getElementById('scrim').classList.remove('open');
+  }
+  function sendPrompt() {
+    const inp = document.getElementById('dr-input');
+    const txt = inp.value.trim();
+    if (!txt) return;
+    const step = document.createElement('div');
+    step.className = 'trace-step tool';
+    step.innerHTML = `<div class="hd"><span>FOLLOW-UP · QUEUED</span><span>NOW</span></div>${txt.replace(/</g,'&lt;')}`;
+    document.getElementById('dr-body').appendChild(step);
+    inp.value = '';
+    step.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  const CMDS = [
+    ['Open Claude Code @ lothlorien', 'AGENT · RUNNING', () => openDrawer('Claude Code @ lothlorien','morgiana · feat/ws-broker')],
+    ['Fix failing CI on PR #91 (obsidian-tc)', 'ACTION · OPS', () => openDrawer('Fix CI · PR #91','Dispatched vitest log → Codex CLI')],
+    ['Inspect Windmill Fleet Spot L4', 'FLEET · $0.19 CR', () => openDrawer('Windmill Fleet @ cave','1× Google Spot L4')],
+    ['Check ComfyUI queue (RTX 3080)', 'GPU · 68% VRAM', () => openDrawer('ComfyUI @ lothlorien','Queue 2 · 6.8/10 GB')],
+    ['Verify provenance hash chain', 'AUDIT · SHA256', () => toast('morgiana audit verify — 142 rows valid')],
+  ];
+  function filterCmd(q) {
+    const list = document.getElementById('cmd-list');
+    list.innerHTML = '';
+    CMDS.filter(c => c[0].toLowerCase().includes(q.toLowerCase())).forEach(c => {
+      const el = document.createElement('div');
+      el.className = 'pal-item';
+      el.innerHTML = `<span>${c[0]}</span><span class="meta">${c[1]}</span>`;
+      el.onclick = () => { toggleCmd(false); c[2](); };
+      list.appendChild(el);
+    });
+  }
+  function toggleCmd(open) {
+    document.getElementById('cmd-wrap').classList.toggle('open', open);
+    if (open) { filterCmd(''); setTimeout(() => document.getElementById('cmd-input').focus(), 20); }
+  }
+  document.getElementById('open-cmd').onclick = () => toggleCmd(true);
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); toggleCmd(true); }
+    if (e.key === 'Escape') { toggleCmd(false); closeDrawer(); }
+  });
+  let tt;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+</script>
+</body>
+</html>
