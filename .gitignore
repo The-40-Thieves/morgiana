@@ -2,3 +2,16 @@ node_modules/
 .env
 *.log
 dist/
+
+# Morgiana v1 (Go + embedded web)
+/morgiana
+morgiana.exe
+bin/
+web/node_modules/
+web/dist/
+internal/web/dist/*
+!internal/web/dist/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+coverage.out

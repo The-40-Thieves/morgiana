@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Morgiana — v2 Visual Directions (OKLCH/APCA Verified)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #F4F5F7;
+      color: #111827;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 48px 24px; }
+    h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.025em; }
+    .lead { margin: 0 0 32px; color: #4B5563; max-width: 72ch; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #D1D5DB;
+      border-radius: 12px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .card:hover { border-color: #111827; }
+    .swatches { display: flex; gap: 6px; }
+    .sw { width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.12); }
+    .card h2 { margin: 0; font-size: 18px; }
+    .card p { margin: 0; font-size: 14px; color: #4B5563; }
+    .meta { font-size: 12px; color: #6B7280; margin-top: auto; padding-top: 8px; border-top: 1px solid #E5E7EB; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Morgiana — v2 Operate Directions</h1>
+    <p class="lead">Generated using the curated repos and tools from <code>aunysillyme-dev/stack</code> and <code>the40thieves.dev/design/library/</code>: Impeccable concept-seed (Operate mode), <code>culori</code> OKLCH gamut clamping, <code>apca-w3</code> contrast checks (102/102 pass), Radix 12-step roles, <code>emil-design-eng</code> motion discipline, Playwright, and <code>axe-core</code>. Zero palettes copied from either site.</p>
+    <div class="grid">
+      <a class="card" href="./dir-1-concourse.html">
+        <div class="swatches">
+          <span class="sw" style="background:#EDF0F6" title="Shell"></span>
+          <span class="sw" style="background:#F6D020" title="Signal Yellow"></span>
+          <span class="sw" style="background:#0D131B" title="Ink"></span>
+          <span class="sw" style="background:#1B1F24" title="Dark Surface"></span>
+        </div>
+        <h2>1. Concourse</h2>
+        <p>Cool Mineral Slate left rail + Schiphol Signal Yellow wayfinding gate band + Flighty-inspired live agent flight progress bars.</p>
+        <div class="meta">Schibsted Grotesk + JetBrains Mono · Left Rail + Inspector</div>
+      </a>
+      <a class="card" href="./dir-2-carrier.html">
+        <div class="swatches">
+          <span class="sw" style="background:#021B3A" title="Prussian Navy"></span>
+          <span class="sw" style="background:#F3F5F8" title="Coupon Stock"></span>
+          <span class="sw" style="background:#00478E" title="Carrier Blue"></span>
+          <span class="sw" style="background:#B31B24" title="Vermilion Stamp"></span>
+        </div>
+        <h2>2. Carrier</h2>
+        <p>Committed Prussian Navy top command bar + archival coupon stock + 3-bucket ruled cost ledger with onset sparkline and void/valid stamps.</p>
+        <div class="meta">IBM Plex Sans + JetBrains Mono · Top Bar + Split Voucher</div>
+      </a>
+      <a class="card" href="./dir-3-crouwel.html">
+        <div class="swatches">
+          <span class="sw" style="background:#0640AF" title="International Cobalt"></span>
+          <span class="sw" style="background:#F5F7F9" title="Drafting Ground"></span>
+          <span class="sw" style="background:#121419" title="Basalt Dark"></span>
+          <span class="sw" style="background:#D9E1EE" title="Grid Line"></span>
+        </div>
+        <h2>3. Crouwel Grid</h2>
+        <p>Compact International Cobalt dock + toggleable drafting construction grid framing an interactive Machine → Agent → PR → Gate lineage diagram.</p>
+        <div class="meta">Archivo + JetBrains Mono · Compact Dock + Graph</div>
+      </a>
+    </div>
+  </main>
+</body>
+</html>

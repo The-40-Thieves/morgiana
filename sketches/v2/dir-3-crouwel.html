@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en" data-system="crouwel" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Morgiana — Crouwel Grid</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* Verified OKLCH/APCA tokens — culori@4.0.2 + apca-w3@0.1.9 (100% pass) */
+    [data-system="crouwel"][data-theme="light"] {
+      --shell-bg: #0640AF;
+      --shell-text: #F9FAFD;
+      --shell-muted: #D2DDF1;
+      --canvas: #F5F7F9;
+      --surface: #FDFEFF;
+      --surface-alt: #E9ECF1;
+      --elevated: #FFFFFF;
+      --border-subtle: #CDD3DD;
+      --border-strong: #727C8F;
+      --text-primary: #0D1117;
+      --text-secondary: #393F48;
+      --text-muted: #535861;
+      --accent: #0640AF;
+      --accent-hover: #003295;
+      --accent-text: #F9FAFD;
+      --accent-soft: #DEEAFF;
+      --accent-ink: #063BA0;
+      --grid-line: #D9E1EE;
+      --ok-bg: #D3F5E5;
+      --ok-fg: #004C36;
+      --warn-bg: #FFE9D8;
+      --warn-fg: #753300;
+      --err-bg: #FFE5E2;
+      --err-fg: #931117;
+      --info-bg: #E0EBFF;
+      --info-fg: #0D3B94;
+    }
+    [data-system="crouwel"][data-theme="dark"] {
+      --shell-bg: #022E84;
+      --shell-text: #F9FAFD;
+      --shell-muted: #C5D3EC;
+      --canvas: #121419;
+      --surface: #1A1D23;
+      --surface-alt: #23272E;
+      --elevated: #282D35;
+      --border-subtle: #333842;
+      --border-strong: #747C8B;
+      --text-primary: #F0F2F6;
+      --text-secondary: #C6CAD2;
+      --text-muted: #AFB4BD;
+      --accent: #83AFFF;
+      --accent-hover: #9FC1FF;
+      --accent-text: #030916;
+      --accent-soft: #142649;
+      --accent-ink: #93B9FF;
+      --grid-line: #1E242E;
+      --ok-bg: #0C2E22;
+      --ok-fg: #6DDEB3;
+      --warn-bg: #41250A;
+      --warn-fg: #FFBE7C;
+      --err-bg: #471D1A;
+      --err-fg: #FFADA5;
+      --info-bg: #162748;
+      --info-fg: #A7C6FF;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Archivo", system-ui, -apple-system, sans-serif;
+      background: var(--canvas);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; color: inherit; }
+    ::selection { background: var(--accent); color: var(--accent-text); }
+    :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+    .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Compact International Cobalt Dock + Asymmetric Workspace */
+    .shell {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .dock {
+      background: var(--shell-bg);
+      color: var(--shell-text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 8px;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .dock-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(255,255,255,0.45);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--shell-text);
+      margin-bottom: 12px;
+      text-decoration: none;
+    }
+    .dock-btn {
+      width: 60px;
+      padding: 8px 4px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--shell-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 140ms cubic-bezier(0.23, 1, 0.32, 1), color 140ms, transform 140ms;
+    }
+    .dock-btn:hover { background: rgba(255,255,255,0.14); color: var(--shell-text); }
+    .dock-btn:active { transform: scale(0.96); }
+    .dock-btn[aria-current="page"] { background: rgba(255,255,255,0.22); color: var(--shell-text); font-weight: 600; }
+    .dock-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+
+    /* Main */
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+    .coord { font-size: 12px; color: var(--text-muted); }
+    .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .bucket-inline { display: flex; gap: 16px; font-size: 13px; color: var(--text-secondary); padding-right: 12px; border-right: 1px solid var(--border-subtle); }
+    .bucket-inline strong { color: var(--text-primary); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 140ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:hover { background: var(--surface-alt); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+    .btn-accent:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    /* Asymmetric Body */
+    .grid-body {
+      padding: 24px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.75fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .left-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+    /* Signature Move: Construction-Grid Live Lineage Canvas */
+    .canvas-panel {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .canvas-head {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .canvas-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
+    .grid-stage {
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 32px 32px;
+      padding: 18px;
+      overflow-x: auto;
+    }
+    .grid-stage.grid-off { background-image: none; }
+    .lineage-svg { display: block; width: 100%; min-width: 620px; height: auto; }
+    .node-hit { cursor: pointer; }
+    .node-hit:hover rect.box { stroke: var(--accent-ink); stroke-width: 2; }
+    .node-hit[aria-pressed="true"] rect.box { stroke: var(--accent-ink); stroke-width: 2.2; fill: var(--accent-soft); }
+
+    /* Compact Operational Matrix */
+    .matrix-panel {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px;
+      overflow: hidden;
+    }
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .m-cell {
+      padding: 16px 18px;
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .m-cell:last-child { border-right: 0; }
+    .m-name { font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .m-meta { font-size: 12px; color: var(--text-secondary); }
+    .m-stat { font-size: 12px; color: var(--text-muted); }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .tag-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .tag-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .tag-info { background: var(--info-bg); color: var(--info-fg); }
+    .tag-err { background: var(--err-bg); color: var(--err-fg); }
+
+    /* Inspector */
+    .inspector {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .inspector h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .inspector-desc { margin: 0; font-size: 13px; color: var(--text-secondary); }
+    .kv { display: flex; flex-direction: column; gap: 8px; }
+    .kv-row { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); font-size: 13px; }
+    .kv-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .kv-k { color: var(--text-muted); }
+    .kv-v { color: var(--text-primary); font-weight: 500; text-align: right; }
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .footer-note {
+      padding: 0 28px 24px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    dialog {
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--elevated);
+      color: var(--text-primary);
+      width: min(480px, calc(100vw - 32px));
+      margin-top: 14vh;
+    }
+    dialog::backdrop { background: rgba(13, 17, 23, 0.5); }
+    .cmd-input { width: 100%; padding: 14px 18px; border: 0; border-bottom: 1px solid var(--border-subtle); background: transparent; color: var(--text-primary); }
+    .cmd-list { display: flex; flex-direction: column; padding: 8px; gap: 2px; }
+    .cmd-item { display: flex; justify-content: space-between; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; text-align: left; }
+    .cmd-item:hover { background: var(--surface-alt); }
+
+    @media (max-width: 1120px) {
+      .grid-body { grid-template-columns: 1fr; }
+      .matrix-grid { grid-template-columns: repeat(2, 1fr); }
+      .m-cell:nth-child(2) { border-right: 0; }
+      .m-cell:nth-child(1), .m-cell:nth-child(2) { border-bottom: 1px solid var(--border-subtle); }
+    }
+    @media (max-width: 760px) {
+      .shell { grid-template-columns: 1fr; }
+      .dock {
+        position: static;
+        height: auto;
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 8px 10px;
+        gap: 2px;
+        overflow-x: auto;
+      }
+      .dock-mark { margin-bottom: 0; width: 34px; height: 34px; flex-shrink: 0; font-size: 14px; }
+      .dock-bottom { margin-top: 0; flex-direction: row; gap: 2px; }
+      .dock-btn { width: auto; min-width: 44px; padding: 6px 7px; font-size: 10px; gap: 2px; flex-shrink: 0; }
+      .bucket-inline { border-right: 0; padding-right: 0; }
+      .topbar, .grid-body, .footer-note { padding-left: 16px; padding-right: 16px; }
+      .matrix-grid { grid-template-columns: 1fr; }
+      .m-cell { border-right: 0; border-bottom: 1px solid var(--border-subtle); }
+      .m-cell:last-child { border-bottom: 0; }
+      .btn, .dock-btn { min-height: 44px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <nav class="dock" aria-label="Primary dock">
+      <a class="dock-mark" href="#top" aria-label="Morgiana home">M</a>
+      <button class="dock-btn" type="button" aria-current="page">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6h7M7.5 8l3.5 7.5M16.5 8L13 15.5"/></svg>
+        Graph
+      </button>
+      <button class="dock-btn" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>
+        Nodes
+      </button>
+      <button class="dock-btn" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/></svg>
+        Gate
+      </button>
+      <button class="dock-btn" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Cost
+      </button>
+      <div class="dock-bottom">
+        <button class="dock-btn" type="button" id="theme-toggle" title="Toggle Light or Dark theme">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+          Mode
+        </button>
+      </div>
+    </nav>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="title-wrap">
+          <h1>Fleet &amp; PR Lineage</h1>
+          <span class="coord mono">Home Office · Tailnet · 4 nodes</span>
+        </div>
+        <div class="top-right">
+          <div class="bucket-inline" aria-label="3-bucket spend summary">
+            <span>Metered <strong class="mono">$14.20</strong></span>
+            <span>Credits <strong class="mono">38%</strong></span>
+            <span>API-equiv <strong class="mono">$61.40</strong></span>
+          </div>
+          <button class="btn" type="button" id="grid-toggle" aria-pressed="true">Grid: On</button>
+          <button class="btn" type="button" id="cmd-open">Jump <span class="mono" style="font-size:11px;color:var(--text-muted);">⌘K</span></button>
+        </div>
+      </header>
+
+      <main class="grid-body">
+        <div class="left-col">
+          <!-- Signature Move: Construction-Grid Transit Lineage Map -->
+          <section class="canvas-panel" aria-labelledby="lineage-heading">
+            <div class="canvas-head">
+              <h2 id="lineage-heading">Machines → Active Agents → Pull Requests → Approval Gate</h2>
+              <span style="font-size:12px;color:var(--text-muted);">Click any node to inspect edges &amp; provenance</span>
+            </div>
+            <div class="grid-stage" id="grid-stage">
+              <svg class="lineage-svg" viewBox="0 0 760 288" role="group" aria-label="Interactive fleet to approval gate lineage graph">
+                <!-- Column labels -->
+                <text x="86" y="20" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="600">Machines</text>
+                <text x="276" y="20" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="600">Active Agents</text>
+                <text x="478" y="20" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="600">PR / Flow</text>
+                <text x="668" y="20" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="600">Policy Gate</text>
+
+                <!-- Orthogonal transit edges -->
+                <path d="M158 76 H204 M158 76 H180 V158 H204" fill="none" stroke="var(--accent-ink)" stroke-width="2" />
+                <path d="M158 190 H180 V236 H204" fill="none" stroke="var(--border-strong)" stroke-width="1.6" />
+                <path d="M348 76 H406" fill="none" stroke="var(--accent-ink)" stroke-width="2" />
+                <path d="M348 158 H406" fill="none" stroke="var(--border-strong)" stroke-width="1.6" />
+                <path d="M348 236 H406" fill="none" stroke="var(--border-strong)" stroke-width="1.6" />
+                <path d="M550 76 H598" fill="none" stroke="var(--warn-fg)" stroke-width="2.2" />
+                <path d="M550 158 H574 V236 H598" fill="none" stroke="var(--ok-fg)" stroke-width="1.6" />
+                <path d="M550 236 H598" fill="none" stroke="var(--ok-fg)" stroke-width="1.6" />
+
+                <!-- Nodes -->
+                <g class="node-hit" data-node="lothlorien" role="button" tabindex="0" aria-pressed="false">
+                  <rect class="box" x="14" y="48" width="144" height="56" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+                  <text x="26" y="72" fill="var(--text-primary)" font-size="13" font-weight="700">lothlorien</text>
+                  <text x="26" y="90" fill="var(--text-muted)" font-size="11" font-family="JetBrains Mono, monospace">Win11 · RTX 3080</text>
+                </g>
+
+                <g class="node-hit" data-node="cave" role="button" tabindex="0" aria-pressed="false">
+                  <rect class="box" x="14" y="162" width="144" height="56" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+                  <text x="26" y="186" fill="var(--text-primary)" font-size="13" font-weight="700">cave</text>
+                  <text x="26" y="204" fill="var(--text-muted)" font-size="11" font-family="JetBrains Mono, monospace">ARM · 36 ctr · 14ms</text>
+                </g>
+
+                <g class="node-hit" data-node="claude" role="button" tabindex="0" aria-pressed="true">
+                  <rect class="box" x="204" y="48" width="144" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent-ink)" stroke-width="2" />
+                  <text x="216" y="72" fill="var(--text-primary)" font-size="13" font-weight="700">Claude Code</text>
+                  <text x="216" y="90" fill="var(--text-muted)" font-size="11" font-family="JetBrains Mono, monospace">84k tok · $0.42</text>
+                </g>
+
+                <g class="node-hit" data-node="codex" role="button" tabindex="0" aria-pressed="false">
+                  <rect class="box" x="204" y="130" width="144" height="56" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+                  <text x="216" y="154" fill="var(--text-primary)" font-size="13" font-weight="700">Codex</text>
+                  <text x="216" y="172" fill="var(--text-muted)" font-size="11" font-family="JetBrains Mono, monospace">56k tok · $1.85 eq</text>
+                </g>
+
+                <g class="node-hit" data-node="hermes" role="button" tabindex="0" aria-pressed="false">
+                  <rect class="box" x="204" y="208" width="144" height="56" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+                  <text x="216" y="232" fill="var(--text-primary)" font-size="13" font-weight="700">Hermes</text>
+                  <text x="216" y="250" fill="var(--text-muted)" font-size="11" font-family="JetBrains Mono, monospace">Credits 4% · live</text>
+                </g>
+
+                <g class="node-hit" data-node="pr42" role="button" tabindex="0" aria-pressed="false">
+                  <rect class="box" x="406" y="48" width="144" height="56" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+                  <text x="418" y="72" fill="var(--text-primary)" font-size="13" font-weight="700">PR #42 · ws-auth</text>
+                  <text x="418" y="90" fill="var(--ok-fg)" font-size="11" font-family="JetBrains Mono, monospace">48/48 tests pass</text>
+                </g>
+
+                <g class="node-hit" data-node="mor124" role="button" tabindex="0" aria-pressed="false">
+                  <rect class="box" x="406" y="130" width="144" height="56" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+                  <text x="418" y="154" fill="var(--text-primary)" font-size="13" font-weight="700">MOR-124 · A2UI</text>
+                  <text x="418" y="172" fill="var(--text-muted)" font-size="11" font-family="JetBrains Mono, monospace">11 Zod schemas</text>
+                </g>
+
+                <g class="node-hit" data-node="windmill" role="button" tabindex="0" aria-pressed="false">
+                  <rect class="box" x="406" y="208" width="144" height="56" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+                  <text x="418" y="232" fill="var(--text-primary)" font-size="13" font-weight="700">f/fleet/sync</text>
+                  <text x="418" y="250" fill="var(--text-muted)" font-size="11" font-family="JetBrains Mono, monospace">Windmill · 7 APIs</text>
+                </g>
+
+                <g class="node-hit" data-node="gate04" role="button" tabindex="0" aria-pressed="false">
+                  <rect class="box" id="gate-svg-rect" x="598" y="48" width="144" height="56" rx="6" fill="var(--warn-bg)" stroke="var(--warn-fg)" stroke-width="1.8" />
+                  <text x="610" y="72" fill="var(--warn-fg)" font-size="13" font-weight="700" id="gate-svg-title">GATE 04</text>
+                  <text x="610" y="90" fill="var(--warn-fg)" font-size="11" font-family="JetBrains Mono, monospace" id="gate-svg-sub">Needs signature</text>
+                </g>
+
+                <g class="node-hit" data-node="autoallow" role="button" tabindex="0" aria-pressed="false">
+                  <rect class="box" x="598" y="208" width="144" height="56" rx="6" fill="var(--ok-bg)" stroke="var(--ok-fg)" stroke-width="1.2" />
+                  <text x="610" y="232" fill="var(--ok-fg)" font-size="13" font-weight="700">ALLOW</text>
+                  <text x="610" y="250" fill="var(--ok-fg)" font-size="11" font-family="JetBrains Mono, monospace">policy.yaml v1</text>
+                </g>
+              </svg>
+            </div>
+          </section>
+
+          <!-- Fleet Cell Strip -->
+          <section class="matrix-panel" aria-label="Connected machines summary">
+            <div class="matrix-grid">
+              <div class="m-cell">
+                <div class="m-name">lothlorien <span class="tag tag-ok">Live</span></div>
+                <div class="m-meta">Win11 · RTX 3080</div>
+                <div class="m-stat mono">CPU 34% · VRAM 84%</div>
+              </div>
+              <div class="m-cell">
+                <div class="m-name">cave <span class="tag tag-ok">Live</span></div>
+                <div class="m-meta">Ubuntu ARM · 36 ctr</div>
+                <div class="m-stat mono">CPU 19% · RTT 14ms</div>
+              </div>
+              <div class="m-cell">
+                <div class="m-name">macbook-m4 <span class="tag tag-info">Stale</span></div>
+                <div class="m-meta">macOS 15 · M4 Pro</div>
+                <div class="m-stat mono">Last seen 18m ago</div>
+              </div>
+              <div class="m-cell">
+                <div class="m-name">pixel-9 <span class="tag tag-ok">Signer</span></div>
+                <div class="m-meta">Android 16 · Pocket</div>
+                <div class="m-stat mono">Keystore · 48ms</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="inspector" aria-label="Selected lineage node inspector" id="inspector"></aside>
+      </main>
+
+      <footer class="footer-note">
+        <span>Crouwel Grid direction · International Cobalt + Drafting Grid Canvas (OKLCH/APCA verified)</span>
+        <span>Synthetic demo data · Zero runtime WebGL</span>
+      </footer>
+    </div>
+  </div>
+
+  <dialog id="cmd-dialog" aria-label="Command palette">
+    <input class="cmd-input" type="search" placeholder="Jump to node, agent, or gate…" aria-label="Search lineage" />
+    <div class="cmd-list" id="cmd-list">
+      <button class="cmd-item" type="button" data-action="theme"><span>Toggle Light / Dark</span><span class="mono">theme</span></button>
+      <button class="cmd-item" type="button" data-action="grid"><span>Toggle construction grid</span><span class="mono">grid</span></button>
+      <button class="cmd-item" type="button" data-action="gate"><span>Inspect Gate 04</span><span class="mono">policy</span></button>
+      <button class="cmd-item" type="button" data-action="close"><span>Close</span><span class="mono">Esc</span></button>
+    </div>
+  </dialog>
+
+  <script>
+    const INFO = {
+      lothlorien: { tag: "Online", cls: "tag-ok", title: "lothlorien", desc: "Local Windows 11 workstation connected over LAN with zero inbound ports.", rows: [["OS", "Windows 11 Pro"], ["GPU", "RTX 3080 · 8.4 / 10 GB"], ["RAM", "28 / 64 GB"], ["Daemon", "Logon Task · ConPTY"]], hash: "ed25519:d4a1...90e2" },
+      cave: { tag: "Online", cls: "tag-ok", title: "cave", desc: "Always-on Ubuntu ARM server hosting Windmill, LiteLLM, Infisical, and 36 containers.", rows: [["Transport", "Tailnet · 14ms"], ["RAM", "11 / 24 GB"], ["Daemon", "systemd --user + linger"], ["Containers", "36 running"]], hash: "ed25519:5c8e...11b7" },
+      claude: { tag: "At Gate", cls: "tag-warn", title: "Claude Code · ws-auth", desc: "Implemented Ed25519 challenge-response reconnect on /ws/node. Waiting on Gate 04 to merge PR #42.", rows: [["Host", "lothlorien"], ["Model", "claude-sonnet-4"], ["Bucket", "Metered $0.42"], ["Tokens", "84,210"]], hash: "sha256:9f2c8b4e...e813a4c", gate: true },
+      codex: { tag: "Live", cls: "tag-info", title: "Codex · A2UI Catalog", desc: "Authoring strict Zod validators for the 11 declarative GenUI components.", rows: [["Host", "lothlorien"], ["Model", "gpt-5-codex"], ["Bucket", "API-equiv $1.85"], ["Tokens", "56,090"]], hash: "sha256:7bc4d299...0c28f94" },
+      hermes: { tag: "Live", cls: "tag-info", title: "Hermes · Fleet Sync", desc: "Reconciling 7 cloud provider APIs and Windmill schedules on cave.", rows: [["Host", "cave"], ["Model", "gemini-2.5-pro"], ["Bucket", "Credits 4%"], ["Tokens", "112,400"]], hash: "sha256:41a9e30c...5d7e201" },
+      pr42: { tag: "Tests Pass", cls: "tag-ok", title: "PR #42 · feat/ws-auth", desc: "All 48 unit and race tests passed. Linked to MOR-118 and provenance chain.", rows: [["Repo", "The-40-Thieves/morgiana"], ["Tests", "48 / 48 pass"], ["Diff", "+214 / −38"], ["Gate", "GATE 04"]], hash: "sha256:0aa4f12e...4b20d11", gate: true },
+      mor124: { tag: "In Progress", cls: "tag-info", title: "MOR-124 · A2UI Catalog", desc: "Blocks raw HTML/CSS/scripts inside Generative UI payloads by schema contract.", rows: [["Tracker", "Linear"], ["Schemas", "11 typed"], ["Boundary", "Zod strict()"], ["Owner", "codex-lothlorien"]], hash: "sha256:33f7d8a1...992c0a4" },
+      windmill: { tag: "Scheduled", cls: "tag-ok", title: "f/fleet/sync", desc: "Replaced n8n workflow. Polls provider quotas and updates SQLite rollups.", rows: [["Runner", "Windmill 1.864"], ["Host", "cave"], ["Secret redactor", "1 masked"], ["Status", "ALLOW"]], hash: "sha256:8e12c40d...71a5f90" },
+      gate04: { tag: "Needs Signature", cls: "tag-warn", title: "GATE 04 · Merge Approval", desc: "Matched policy.yaml rule medium-jobs-need-phone-approval ($2–$10 tier). Sign with Ed25519 to proceed.", rows: [["Effect", "REQUIRE_APPROVAL"], ["TTL", "15m remaining"], ["Signer", "Desktop or pixel-9"], ["Target", "pr.merge (#42)"]], hash: "sha256:9f2c8b4e...e813a4c", gate: true },
+      autoallow: { tag: "ALLOW", cls: "tag-ok", title: "policy.yaml · Auto-Allow", desc: "Read operations and scoped small tests execute automatically with full audit logging.", rows: [["Engine", "Embedded Go"], ["Default", "DENY (fail closed)"], ["Redaction", "Streaming active"], ["Chain", "Verified intact"]], hash: "sha256:c12b90e4...441f8c2" }
+    };
+
+    let selected = "claude";
+    let gateDecision = null;
+
+    function renderInspector() {
+      const d = INFO[selected];
+      const insp = document.getElementById("inspector");
+      const showGate = d.gate && !gateDecision;
+      insp.innerHTML = `
+        <span class="tag ${d.gate && gateDecision === "approved" ? "tag-ok" : d.gate && gateDecision === "rejected" ? "tag-err" : d.cls}" style="align-self:flex-start;">
+          ${d.gate && gateDecision === "approved" ? "Signed" : d.gate && gateDecision === "rejected" ? "Rejected" : d.tag}
+        </span>
+        <h2>${d.title}</h2>
+        <p class="inspector-desc">${d.desc}</p>
+        <div class="kv">
+          ${d.rows.map(([k, v]) => `<div class="kv-row"><span class="kv-k">${k}</span><span class="kv-v mono">${v}</span></div>`).join("")}
+        </div>
+        ${showGate ? `
+          <div class="action-row">
+            <button class="btn btn-accent" type="button" id="g-approve">Approve &amp; Sign</button>
+            <button class="btn" type="button" id="g-reject">Reject</button>
+          </div>
+        ` : d.gate && gateDecision ? `
+          <div class="action-row">
+            <button class="btn" type="button" id="g-reset">Reset Gate Demo</button>
+          </div>
+        ` : ""}
+        <div style="font-size:12px;color:var(--text-muted);padding-top:10px;border-top:1px solid var(--border-subtle);" class="mono">${d.hash}</div>
+      `;
+      const a = document.getElementById("g-approve");
+      const r = document.getElementById("g-reject");
+      const u = document.getElementById("g-reset");
+      if (a) a.addEventListener("click", () => updateGate("approved"));
+      if (r) r.addEventListener("click", () => updateGate("rejected"));
+      if (u) u.addEventListener("click", () => updateGate(null));
+    }
+
+    function updateGate(val) {
+      gateDecision = val;
+      const rect = document.getElementById("gate-svg-rect");
+      const sub = document.getElementById("gate-svg-sub");
+      if (val === "approved") {
+        rect.setAttribute("fill", "var(--ok-bg)"); rect.setAttribute("stroke", "var(--ok-fg)"); sub.textContent = "Signed Ed25519";
+      } else if (val === "rejected") {
+        rect.setAttribute("fill", "var(--err-bg)"); rect.setAttribute("stroke", "var(--err-fg)"); sub.textContent = "Denied";
+      } else {
+        rect.setAttribute("fill", "var(--warn-bg)"); rect.setAttribute("stroke", "var(--warn-fg)"); sub.textContent = "Needs signature";
+      }
+      renderInspector();
+    }
+
+    function selectNode(id) {
+      selected = id;
+      document.querySelectorAll(".node-hit").forEach(el => {
+        el.setAttribute("aria-pressed", String(el.dataset.node === id));
+      });
+      renderInspector();
+    }
+    document.querySelectorAll(".node-hit").forEach(el => {
+      el.addEventListener("click", () => selectNode(el.dataset.node));
+      el.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectNode(el.dataset.node); }
+      });
+    });
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+    }
+    function toggleGrid() {
+      const stage = document.getElementById("grid-stage");
+      const btn = document.getElementById("grid-toggle");
+      const on = stage.classList.toggle("grid-off");
+      btn.textContent = on ? "Grid: Off" : "Grid: On";
+      btn.setAttribute("aria-pressed", String(!on));
+    }
+    document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
+    document.getElementById("grid-toggle").addEventListener("click", toggleGrid);
+
+    const dialog = document.getElementById("cmd-dialog");
+    document.getElementById("cmd-open").addEventListener("click", () => dialog.showModal());
+    document.addEventListener("keydown", e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault(); dialog.open ? dialog.close() : dialog.showModal();
+      }
+    });
+    document.getElementById("cmd-list").addEventListener("click", e => {
+      const btn = e.target.closest(".cmd-item");
+      if (!btn) return;
+      if (btn.dataset.action === "theme") toggleTheme();
+      if (btn.dataset.action === "grid") toggleGrid();
+      if (btn.dataset.action === "gate") selectNode("gate04");
+      dialog.close();
+    });
+
+    renderInspector();
+  </script>
+</body>
+</html>

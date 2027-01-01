@@ -1,0 +1,9 @@
+{
+  "name": "Morgiana",
+  "short_name": "Morgiana",
+  "description": "Lightweight, OS-agnostic AI and infrastructure mission control.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#141416",
+  "theme_color": "#141416"
+}

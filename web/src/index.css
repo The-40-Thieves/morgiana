@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/* Intentionally neutral token surface — final visual design swaps these cleanly later. */
+:root {
+  color-scheme: light dark;
+  --mg-bg: #f6f7f8;
+  --mg-surface: #ffffff;
+  --mg-border: #d8dce2;
+  --mg-text: #14171c;
+  --mg-muted: #5b6472;
+  --mg-accent: #2563eb;
+  --mg-danger: #b91c1c;
+  --mg-ok: #15803d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mg-bg: #111316;
+    --mg-surface: #181b20;
+    --mg-border: #2a2f38;
+    --mg-text: #f1f3f5;
+    --mg-muted: #a1a9b7;
+    --mg-accent: #60a5fa;
+    --mg-danger: #f87171;
+    --mg-ok: #4ade80;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  line-height: 1.45;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
